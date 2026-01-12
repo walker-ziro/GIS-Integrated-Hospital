@@ -3,6 +3,9 @@ import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import HospitalMap from './components/HospitalMap';
 import ProximityPanel from './components/ProximityPanel';
+import TopNPanel from './components/TopNPanel';
+import AnalyticsModal from './components/AnalyticsModal';
+import { useTheme } from './contexts/ThemeContext';
 import {
   useHospitals,
   useAmbulances,
@@ -14,6 +17,11 @@ import {
 function App() {
   const [selectedHospital, setSelectedHospital] = useState(null);
   const [simulatingMovement, setSimulatingMovement] = useState(false);
+  const [showTopN, setShowTopN] = useState(false);
+  const [showAnalytics, setShowAnalytics] = useState(false);
+  const [showRadius, setShowRadius] = useState(false);
+  const [radiusMeters, setRadiusMeters] = useState(5000);
+  const { theme } = useTheme();
 
   // Data hooks
   const { hospitals, loading: hospitalsLoading, refetch: refetchHospitals } = useHospitals();
@@ -36,12 +44,21 @@ function App() {
   // Handle hospital selection and proximity calculation
   const handleHospitalClick = useCallback(async (hospital) => {
     setSelectedHospital(hospital);
+    setShowTopN(false);
     try {
       await findNearestAmbulance(hospital.id);
     } catch (err) {
       console.error('Failed to find nearest ambulance:', err);
     }
   }, [findNearestAmbulance]);
+
+  // Handle showing top N ambulances
+  const handleShowTopN = useCallback(() => {
+    if (selectedHospital) {
+      clearResult();
+      setShowTopN(true);
+    }
+  }, [selectedHospital, clearResult]);
 
   // Handle simulate movement
   const handleSimulateMovement = useCallback(async () => {
@@ -70,7 +87,19 @@ function App() {
   const handleCloseProximity = useCallback(() => {
     clearResult();
     setSelectedHospital(null);
+    setShowTopN(false);
   }, [clearResult]);
+
+  // Handle dispatch created
+  const handleDispatchCreated = useCallback(() => {
+    clearResult();
+    setSelectedHospital(null);
+  }, [clearResult]);
+
+  // Get nearest ambulance object
+  const nearestAmbulance = proximityResult?.nearestAmbulance
+    ? ambulances.find(a => a.id === proximityResult.nearestAmbulance.id)
+    : null;
 
   // Show loading state
   if (hospitalsLoading && hospitals.length === 0) {
@@ -96,6 +125,7 @@ function App() {
         onSimulateMovement={handleSimulateMovement}
         simulatingMovement={simulatingMovement}
         onRefreshData={handleRefreshData}
+        onOpenAnalytics={() => setShowAnalytics(true)}
       />
       
       <main className="main-content">
@@ -106,18 +136,61 @@ function App() {
           onHospitalSelect={handleHospitalClick}
           cacheStats={cacheStats}
           onCacheInvalidate={invalidateCache}
+          nearestAmbulance={nearestAmbulance}
+          onDispatchCreated={handleDispatchCreated}
         />
         
         <div className="map-container">
+          {/* Radius Controls */}
+          {selectedHospital && (
+            <div className="radius-controls">
+              <h4>📍 Radius View</h4>
+              <div className="radius-toggle">
+                <input
+                  type="checkbox"
+                  id="showRadius"
+                  checked={showRadius}
+                  onChange={(e) => setShowRadius(e.target.checked)}
+                />
+                <label htmlFor="showRadius">Show radius circle</label>
+              </div>
+              {showRadius && (
+                <div className="filter-group">
+                  <label>
+                    Radius: <span className="range-value">{(radiusMeters / 1000).toFixed(1)} km</span>
+                  </label>
+                  <input
+                    type="range"
+                    min="1000"
+                    max="10000"
+                    step="500"
+                    value={radiusMeters}
+                    onChange={(e) => setRadiusMeters(parseInt(e.target.value))}
+                  />
+                </div>
+              )}
+              <button
+                className="popup-btn"
+                onClick={handleShowTopN}
+                style={{ marginTop: '0.5rem', fontSize: '0.8rem' }}
+              >
+                🔍 Find Top N Nearest
+              </button>
+            </div>
+          )}
+
           <HospitalMap
             hospitals={hospitals}
             ambulances={ambulances}
             selectedHospital={selectedHospital}
             onHospitalClick={handleHospitalClick}
             proximityResult={proximityResult}
+            showRadius={showRadius}
+            radiusMeters={radiusMeters}
+            theme={theme}
           />
           
-          {(proximityResult || proximityLoading || proximityError) && (
+          {!showTopN && (proximityResult || proximityLoading || proximityError) && (
             <ProximityPanel
               result={proximityResult}
               loading={proximityLoading}
@@ -125,8 +198,23 @@ function App() {
               onClose={handleCloseProximity}
             />
           )}
+
+          {showTopN && selectedHospital && (
+            <TopNPanel
+              hospitalId={selectedHospital.id}
+              hospitalName={selectedHospital.name}
+              onClose={() => setShowTopN(false)}
+              onAmbulanceSelect={(ambulance) => {
+                console.log('Selected ambulance:', ambulance);
+              }}
+            />
+          )}
         </div>
       </main>
+
+      {showAnalytics && (
+        <AnalyticsModal onClose={() => setShowAnalytics(false)} />
+      )}
     </>
   );
 }

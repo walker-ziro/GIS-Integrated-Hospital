@@ -8,6 +8,8 @@ const { createRedisClient } = require('./cache/redis');
 const hospitalRoutes = require('./routes/hospitals');
 const ambulanceRoutes = require('./routes/ambulances');
 const proximityRoutes = require('./routes/proximity');
+const dispatchRoutes = require('./routes/dispatches');
+const metricsRoutes = require('./routes/metrics');
 
 const app = express();
 const server = http.createServer(app);
@@ -40,6 +42,8 @@ app.use((req, res, next) => {
 app.use('/api/hospitals', hospitalRoutes);
 app.use('/api/ambulances', ambulanceRoutes);
 app.use('/api/proximity', proximityRoutes);
+app.use('/api/dispatches', dispatchRoutes);
+app.use('/api/metrics', metricsRoutes);
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

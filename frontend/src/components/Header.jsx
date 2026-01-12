@@ -1,9 +1,14 @@
+import { useTheme } from '../contexts/ThemeContext';
+
 function Header({
   isConnected,
   onSimulateMovement,
   simulatingMovement,
   onRefreshData,
+  onOpenAnalytics,
 }) {
+  const { theme, toggleTheme } = useTheme();
+
   return (
     <header className="header">
       <h1>
@@ -28,6 +33,14 @@ function Header({
         
         <button className="header-btn" onClick={onRefreshData}>
           🔄 Refresh Data
+        </button>
+
+        <button className="header-btn" onClick={onOpenAnalytics}>
+          📊 Analytics
+        </button>
+        
+        <button className="theme-toggle" onClick={toggleTheme}>
+          {theme === 'light' ? '🌙' : '☀️'}
         </button>
         
         <div className="connection-status">

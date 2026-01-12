@@ -99,10 +99,69 @@ const proximityService = {
   },
 
   /**
+   * Find top N nearest ambulances to a hospital
+   */
+  async findTopNearestAmbulances(hospitalId, limit = 3, options = {}) {
+    const { statusFilter = null } = options;
+
+    let query = `
+      WITH hospital AS (
+        SELECT id, name, location
+        FROM hospitals
+        WHERE id = $1
+      )
+      SELECT 
+        a.id,
+        a.unit_number,
+        a.status,
+        ST_X(a.location::geometry) as longitude,
+        ST_Y(a.location::geometry) as latitude,
+        ST_Distance(a.location, h.location) as distance_meters,
+        a.last_updated,
+        h.name as hospital_name
+      FROM ambulances a, hospital h
+    `;
+
+    const params = [hospitalId];
+
+    if (statusFilter) {
+      query += ` WHERE a.status = $2`;
+      params.push(statusFilter);
+    }
+
+    query += `
+      ORDER BY ST_Distance(a.location, h.location) ASC
+      LIMIT $${params.length + 1}
+    `;
+    params.push(limit);
+
+    const result = await db.query(query, params);
+    
+    return result.rows.map(row => ({
+      id: row.id,
+      unitNumber: row.unit_number,
+      status: row.status,
+      coordinates: {
+        longitude: parseFloat(row.longitude),
+        latitude: parseFloat(row.latitude),
+      },
+      distance: {
+        meters: Math.round(row.distance_meters),
+        kilometers: (row.distance_meters / 1000).toFixed(2),
+        miles: (row.distance_meters / 1609.34).toFixed(2),
+      },
+      lastUpdated: row.last_updated,
+      hospitalName: row.hospital_name,
+    }));
+  },
+
+  /**
    * Find all ambulances within a certain radius of a hospital
    */
-  async findAmbulancesWithinRadius(hospitalId, radiusMeters = 5000) {
-    const query = `
+  async findAmbulancesWithinRadius(hospitalId, radiusMeters = 5000, options = {}) {
+    const { statusFilter = null } = options;
+
+    let query = `
       WITH hospital AS (
         SELECT id, name, location
         FROM hospitals
@@ -118,10 +177,18 @@ const proximityService = {
         a.last_updated
       FROM ambulances a, hospital h
       WHERE ST_DWithin(a.location, h.location, $2)
-      ORDER BY ST_Distance(a.location, h.location) ASC
     `;
 
-    const result = await db.query(query, [hospitalId, radiusMeters]);
+    const params = [hospitalId, radiusMeters];
+
+    if (statusFilter) {
+      query += ` AND a.status = $3`;
+      params.push(statusFilter);
+    }
+
+    query += ` ORDER BY ST_Distance(a.location, h.location) ASC`;
+
+    const result = await db.query(query, params);
     
     return result.rows.map(row => ({
       id: row.id,
@@ -134,6 +201,7 @@ const proximityService = {
       distance: {
         meters: Math.round(row.distance_meters),
         kilometers: (row.distance_meters / 1000).toFixed(2),
+        miles: (row.distance_meters / 1609.34).toFixed(2),
       },
       lastUpdated: row.last_updated,
     }));

@@ -1,11 +1,12 @@
 const express = require('express');
 const proximityService = require('../services/proximityService');
 const { cacheOperations } = require('../cache/redis');
+const { performanceMiddleware } = require('../services/metricsService');
 
 const router = express.Router();
 
 // GET /api/proximity/hospital/:id - Find nearest ambulance to a hospital
-router.get('/hospital/:id', async (req, res) => {
+router.get('/hospital/:id', performanceMiddleware('/api/proximity/hospital/:id', 'nearest_ambulance'), async (req, res) => {
   try {
     const hospitalId = parseInt(req.params.id);
     const useCache = req.query.cache !== 'false';
@@ -37,15 +38,47 @@ router.get('/hospital/:id', async (req, res) => {
   }
 });
 
+// GET /api/proximity/hospital/:id/top - Find top N nearest ambulances
+router.get('/hospital/:id/top', performanceMiddleware('/api/proximity/hospital/:id/top', 'top_n_ambulances'), async (req, res) => {
+  try {
+    const hospitalId = parseInt(req.params.id);
+    const limit = parseInt(req.query.limit) || 3;
+    const statusFilter = req.query.status || null;
+
+    const ambulances = await proximityService.findTopNearestAmbulances(hospitalId, limit, {
+      statusFilter,
+    });
+
+    res.json({
+      success: true,
+      data: {
+        hospitalId,
+        limit,
+        ambulances,
+        count: ambulances.length,
+      },
+    });
+  } catch (error) {
+    console.error('Error finding top nearest ambulances:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to find nearest ambulances',
+      message: error.message,
+    });
+  }
+});
+
 // GET /api/proximity/hospital/:id/radius - Find ambulances within radius
-router.get('/hospital/:id/radius', async (req, res) => {
+router.get('/hospital/:id/radius', performanceMiddleware('/api/proximity/hospital/:id/radius', 'radius_search'), async (req, res) => {
   try {
     const hospitalId = parseInt(req.params.id);
     const radiusMeters = parseInt(req.query.radius) || 5000;
+    const statusFilter = req.query.status || null;
 
     const ambulances = await proximityService.findAmbulancesWithinRadius(
       hospitalId,
-      radiusMeters
+      radiusMeters,
+      { statusFilter }
     );
 
     res.json({

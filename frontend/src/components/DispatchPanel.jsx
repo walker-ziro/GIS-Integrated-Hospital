@@ -1,0 +1,145 @@
+import { useState, useEffect } from 'react';
+import { dispatchApi } from '../services/api';
+
+function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }) {
+  const [dispatching, setDispatching] = useState(false);
+  const [activeDispatches, setActiveDispatches] = useState([]);
+  const [stats, setStats] = useState(null);
+
+  useEffect(() => {
+    fetchActiveDispatches();
+    fetchStats();
+    const interval = setInterval(() => {
+      fetchActiveDispatches();
+      fetchStats();
+    }, 10000); // Refresh every 10 seconds
+    return () => clearInterval(interval);
+  }, []);
+
+  const fetchActiveDispatches = async () => {
+    try {
+      const response = await dispatchApi.getActive();
+      setActiveDispatches(response.data.data);
+    } catch (error) {
+      console.error('Error fetching dispatches:', error);
+    }
+  };
+
+  const fetchStats = async () => {
+    try {
+      const response = await dispatchApi.getStatistics(24);
+      setStats(response.data.data);
+    } catch (error) {
+      console.error('Error fetching stats:', error);
+    }
+  };
+
+  const handleDispatch = async () => {
+    if (!selectedHospital || !nearestAmbulance) return;
+
+    setDispatching(true);
+    try {
+      await dispatchApi.create(
+        selectedHospital.id,
+        nearestAmbulance.id,
+        `Dispatched from dashboard`
+      );
+      await fetchActiveDispatches();
+      if (onDispatchCreated) onDispatchCreated();
+    } catch (error) {
+      alert('Failed to dispatch ambulance: ' + error.message);
+    } finally {
+      setDispatching(false);
+    }
+  };
+
+  const handleComplete = async (dispatchId) => {
+    try {
+      await dispatchApi.complete(dispatchId);
+      await fetchActiveDispatches();
+      await fetchStats();
+    } catch (error) {
+      alert('Failed to complete dispatch: ' + error.message);
+    }
+  };
+
+  const handleCancel = async (dispatchId) => {
+    try {
+      await dispatchApi.cancel(dispatchId);
+      await fetchActiveDispatches();
+      await fetchStats();
+    } catch (error) {
+      alert('Failed to cancel dispatch: ' + error.message);
+    }
+  };
+
+  return (
+    <div>
+      {/* Statistics */}
+      {stats && (
+        <div style={{ padding: '1rem', background: 'rgba(52, 152, 219, 0.1)', borderRadius: '5px', marginBottom: '1rem' }}>
+          <h4 style={{ marginBottom: '0.75rem' }}>📊 Last 24 Hours</h4>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.5rem', fontSize: '0.85rem' }}>
+            <div>Total: {stats.total_dispatches || 0}</div>
+            <div>Active: {stats.active || 0}</div>
+            <div>Completed: {stats.completed || 0}</div>
+            <div>Cancelled: {stats.cancelled || 0}</div>
+          </div>
+          {stats.avg_response_time_seconds && (
+            <div style={{ marginTop: '0.5rem', fontSize: '0.85rem' }}>
+              Avg Response: {Math.round(stats.avg_response_time_seconds / 60)} min
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Dispatch Button */}
+      {selectedHospital && nearestAmbulance && (
+        <button
+          className="dispatch-button"
+          onClick={handleDispatch}
+          disabled={dispatching}
+          style={{ width: '100%', justifyContent: 'center', marginBottom: '1rem' }}
+        >
+          {dispatching ? '🔄 Dispatching...' : '🚑 Dispatch This Ambulance'}
+        </button>
+      )}
+
+      {/* Active Dispatches */}
+      <div className="active-dispatches">
+        <h4 style={{ marginBottom: '0.75rem' }}>🚨 Active Dispatches ({activeDispatches.length})</h4>
+        {activeDispatches.length === 0 ? (
+          <div style={{ textAlign: 'center', color: '#7f8c8d', fontSize: '0.85rem', padding: '1rem' }}>
+            No active dispatches
+          </div>
+        ) : (
+          activeDispatches.map((dispatch) => (
+            <div key={dispatch.id} className="dispatch-item">
+              <h4>🏥 {dispatch.hospital_name}</h4>
+              <p>🚑 {dispatch.ambulance_unit}</p>
+              <p>📍 Distance: {dispatch.distance.kilometers} km</p>
+              <p>🕐 Dispatched: {new Date(dispatch.dispatch_time).toLocaleTimeString()}</p>
+              
+              <div className="dispatch-actions">
+                <button
+                  className="complete-btn"
+                  onClick={() => handleComplete(dispatch.id)}
+                >
+                  ✓ Arrived
+                </button>
+                <button
+                  className="cancel-btn"
+                  onClick={() => handleCancel(dispatch.id)}
+                >
+                  ✕ Cancel
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default DispatchPanel;

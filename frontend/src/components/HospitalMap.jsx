@@ -1,10 +1,11 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   MapContainer,
   TileLayer,
   Marker,
   Popup,
   Polyline,
+  Circle,
   useMap,
 } from 'react-leaflet';
 import L from 'leaflet';
@@ -64,9 +65,19 @@ function HospitalMap({
   selectedHospital,
   onHospitalClick,
   proximityResult,
+  showRadius = false,
+  radiusMeters = 5000,
+  theme = 'light',
 }) {
   // NYC center coordinates
   const defaultCenter = [40.7580, -73.9855];
+
+  // Map tiles based on theme - using more reliable tile providers
+  const mapTileUrl = theme === 'dark'
+    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
+    : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+
+  const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
   // Calculate center based on hospitals
   const center = useMemo(() => {
@@ -99,8 +110,11 @@ function HospitalMap({
       className="map-container"
     >
       <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+        key={theme}
+        attribution={attribution}
+        url={mapTileUrl}
+        maxZoom={19}
+        minZoom={1}
       />
 
       <MapController
@@ -108,6 +122,20 @@ function HospitalMap({
         selectedHospital={selectedHospital}
         proximityResult={proximityResult}
       />
+
+      {/* Radius Circle */}
+      {showRadius && selectedHospital && (
+        <Circle
+          center={[parseFloat(selectedHospital.latitude), parseFloat(selectedHospital.longitude)]}
+          radius={radiusMeters}
+          pathOptions={{
+            color: '#3498db',
+            fillColor: '#3498db',
+            fillOpacity: 0.1,
+            weight: 2,
+          }}
+        />
+      )}
 
       {/* Hospital Markers */}
       {hospitals.map((hospital) => (
