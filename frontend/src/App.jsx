@@ -9,17 +9,20 @@ import {
   useHospitals,
   useAmbulances,
   useProximity,
-  useCacheStats,
   useSocketConnection,
 } from './hooks/useData';
 
 function App() {
   const [selectedHospital, setSelectedHospital] = useState(null);
+  const [selectedAmbulance, setSelectedAmbulance] = useState(null);
+  const [selectedHospitalCoords, setSelectedHospitalCoords] = useState(null);
+  const [selectedAmbulanceCoords, setSelectedAmbulanceCoords] = useState(null);
   const [simulatingMovement, setSimulatingMovement] = useState(false);
   const [showTopN, setShowTopN] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [showRadius, setShowRadius] = useState(false);
   const [radiusMeters, setRadiusMeters] = useState(5000);
+  const [waitingForHospital, setWaitingForHospital] = useState(false);
 
   // Data hooks
   const { hospitals, loading: hospitalsLoading, refetch: refetchHospitals } = useHospitals();
@@ -36,19 +39,55 @@ function App() {
     findNearestAmbulance,
     clearResult 
   } = useProximity();
-  const { stats: cacheStats, invalidateCache } = useCacheStats();
   const isConnected = useSocketConnection();
 
   // Handle hospital selection and proximity calculation
   const handleHospitalClick = useCallback(async (hospital) => {
     setSelectedHospital(hospital);
+    setSelectedHospitalCoords({
+      latitude: hospital.latitude,
+      longitude: hospital.longitude
+    });
     setShowTopN(false);
+    
+    // If waiting for hospital selection from ambulance, calculate distance
+    if (waitingForHospital && selectedAmbulance) {
+      setWaitingForHospital(false);
+      try {
+        await findNearestAmbulance(hospital.id, { radius: radiusMeters });
+      } catch (err) {
+        console.error('Failed to calculate distance:', err);
+      }
+    } else {
+      setSelectedAmbulance(null);
+      setSelectedAmbulanceCoords(null);
+      clearResult();
+    }
+  }, [clearResult, waitingForHospital, selectedAmbulance, findNearestAmbulance, radiusMeters]);
+
+  // Handle finding nearest ambulance
+  const handleFindNearestAmbulance = useCallback(async () => {
+    if (!selectedHospital) return;
     try {
-      await findNearestAmbulance(hospital.id);
+      await findNearestAmbulance(selectedHospital.id, { radius: radiusMeters });
     } catch (err) {
       console.error('Failed to find nearest ambulance:', err);
     }
-  }, [findNearestAmbulance]);
+  }, [selectedHospital, findNearestAmbulance, radiusMeters]);
+
+  // Handle ambulance selection
+  const handleAmbulanceClick = useCallback((ambulance) => {
+    setSelectedAmbulance(ambulance);
+    setSelectedAmbulanceCoords({
+      latitude: ambulance.latitude,
+      longitude: ambulance.longitude
+    });
+    setSelectedHospital(null);
+    setSelectedHospitalCoords(null);
+    clearResult();
+    setShowTopN(false);
+    setWaitingForHospital(false);
+  }, [clearResult]);
 
   // Handle showing top N ambulances
   const handleShowTopN = useCallback(() => {
@@ -66,6 +105,13 @@ function App() {
       // Clear proximity result as positions have changed
       clearResult();
       setSelectedHospital(null);
+      setSelectedHospitalCoords(null);
+      setSelectedAmbulance(null);
+      setSelectedAmbulanceCoords(null);
+      setShowTopN(false);
+      setShowAnalytics(false);
+      setShowRadius(false);
+      setWaitingForHospital(false);
     } catch (err) {
       console.error('Failed to simulate movement:', err);
     } finally {
@@ -74,17 +120,30 @@ function App() {
   }, [simulateMovement, clearResult]);
 
   // Handle refresh data
-  const handleRefreshData = useCallback(() => {
-    refetchHospitals();
-    refetchAmbulances();
-    clearResult();
-    setSelectedHospital(null);
+  const handleRefreshData = useCallback(async () => {
+    console.log('Refresh data clicked');
+    try {
+      await Promise.all([refetchHospitals(), refetchAmbulances()]);
+      clearResult();
+      setSelectedHospital(null);
+      setSelectedHospitalCoords(null);
+      setSelectedAmbulance(null);
+      setSelectedAmbulanceCoords(null);
+      setShowTopN(false);
+      setShowAnalytics(false);
+      setShowRadius(false);
+      setWaitingForHospital(false);
+      console.log('Data refreshed successfully');
+    } catch (err) {
+      console.error('Failed to refresh data:', err);
+    }
   }, [refetchHospitals, refetchAmbulances, clearResult]);
 
   // Handle closing proximity panel
   const handleCloseProximity = useCallback(() => {
     clearResult();
     setSelectedHospital(null);
+    setSelectedHospitalCoords(null);
     setShowTopN(false);
   }, [clearResult]);
 
@@ -92,6 +151,7 @@ function App() {
   const handleDispatchCreated = useCallback(() => {
     clearResult();
     setSelectedHospital(null);
+    setSelectedHospitalCoords(null);
   }, [clearResult]);
 
   // Get nearest ambulance object
@@ -131,9 +191,9 @@ function App() {
           hospitals={hospitals}
           ambulances={ambulances}
           selectedHospital={selectedHospital}
+          selectedAmbulance={selectedAmbulance}
           onHospitalSelect={handleHospitalClick}
-          cacheStats={cacheStats}
-          onCacheInvalidate={invalidateCache}
+          onAmbulanceSelect={handleAmbulanceClick}
           nearestAmbulance={nearestAmbulance}
           onDispatchCreated={handleDispatchCreated}
         />
@@ -177,11 +237,91 @@ function App() {
             </div>
           )}
 
+          {/* Selection Prompt Panel */}
+          {selectedHospital && !proximityResult && !showTopN && (
+            <div className="selection-prompt">
+              <h4>🏥 {selectedHospital.name}</h4>
+              <div style={{ marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border-color)' }}>
+                <p style={{ fontSize: '0.9rem', marginBottom: '0.5rem', color: 'var(--text-secondary)' }}>
+                  📍 {selectedHospital.address}
+                </p>
+                <div style={{ display: 'flex', gap: '1rem', marginTop: '0.75rem' }}>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-color)' }}>
+                    🛏️ <strong>{selectedHospital.capacity}</strong> beds
+                  </p>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-color)' }}>
+                    {selectedHospital.emergency_services ? (
+                      <span style={{ color: '#27ae60' }}>🚨 ER Available</span>
+                    ) : (
+                      <span style={{ color: '#e74c3c' }}>❌ No ER</span>
+                    )}
+                  </p>
+                </div>
+              </div>
+              <p style={{ fontSize: '0.9rem', marginBottom: '0.75rem', fontWeight: '500' }}>What would you like to do?</p>
+              <button
+                className="popup-btn"
+                onClick={handleFindNearestAmbulance}
+                style={{ width: '100%', marginBottom: '0.5rem' }}
+              >
+                🚑 Find Nearest Ambulance
+              </button>
+              <button
+                className="popup-btn"
+                onClick={handleShowTopN}
+                style={{ width: '100%' }}
+              >
+                🔍 Find Top N Nearest
+              </button>
+            </div>
+          )}
+
+          {selectedAmbulance && !proximityResult && (
+            <div className="selection-prompt">
+              <h4>🚑 {selectedAmbulance.unit_number}</h4>
+              <div style={{ marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border-color)' }}>
+                <p style={{ fontSize: '0.9rem', marginBottom: '0.5rem' }}>
+                  Status:{' '}
+                  <span className={`status-badge status-${selectedAmbulance.status}`}>
+                    {selectedAmbulance.status}
+                  </span>
+                </p>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
+                  📍 Location: {parseFloat(selectedAmbulance.latitude).toFixed(4)}, {parseFloat(selectedAmbulance.longitude).toFixed(4)}
+                </p>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+                  🕐 Last Updated: {new Date(selectedAmbulance.last_updated).toLocaleTimeString()}
+                </p>
+              </div>
+              <p style={{ fontSize: '0.9rem', marginBottom: '0.75rem', fontWeight: '500' }}>What would you like to do?</p>
+              <button
+                className="popup-btn"
+                onClick={() => setWaitingForHospital(true)}
+                style={{ 
+                  width: '100%', 
+                  marginBottom: '0.5rem',
+                  background: waitingForHospital ? 'var(--secondary-color)' : undefined
+                }}
+              >
+                {waitingForHospital ? '👆 Now click a hospital on the map' : '🏥 Calculate Distance to Hospital'}
+              </button>
+              {waitingForHospital && (
+                <p style={{ fontSize: '0.8rem', color: 'var(--secondary-color)', marginTop: '0.5rem', fontStyle: 'italic', textAlign: 'center', fontWeight: '500' }}>
+                  📍 Select a hospital from the map or list
+                </p>
+              )}
+            </div>
+          )}
+
           <HospitalMap
             hospitals={hospitals}
             ambulances={ambulances}
             selectedHospital={selectedHospital}
+            selectedAmbulance={selectedAmbulance}
+            selectedHospitalCoords={selectedHospitalCoords}
+            selectedAmbulanceCoords={selectedAmbulanceCoords}
             onHospitalClick={handleHospitalClick}
+            onAmbulanceClick={handleAmbulanceClick}
             proximityResult={proximityResult}
             showRadius={showRadius}
             radiusMeters={radiusMeters}
@@ -191,6 +331,8 @@ function App() {
             <ProximityPanel
               result={proximityResult}
               onClose={handleCloseProximity}
+              onFindNearest={handleFindNearestAmbulance}
+              onFindTopN={handleShowTopN}
               hospitalName={selectedHospital?.name}
               onDispatch={handleDispatchCreated}
             />
@@ -200,6 +342,7 @@ function App() {
             <TopNPanel
               hospitalId={selectedHospital.id}
               hospitalName={selectedHospital.name}
+              radiusMeters={radiusMeters}
               onClose={() => setShowTopN(false)}
               onAmbulanceSelect={(ambulance) => {
                 console.log('Selected ambulance:', ambulance);

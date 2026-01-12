@@ -82,6 +82,30 @@ const hospitals = [
     latitude: 40.8024,
     capacity: 524,
     emergency_services: true
+  },
+  {
+    name: 'Brooklyn Methodist Hospital',
+    address: '506 6th Street, Brooklyn, NY 11215',
+    longitude: -73.9822,
+    latitude: 40.6701,
+    capacity: 591,
+    emergency_services: true
+  },
+  {
+    name: 'Jamaica Hospital Medical Center',
+    address: '8900 Van Wyck Expressway, Jamaica, NY 11418',
+    longitude: -73.8153,
+    latitude: 40.7050,
+    capacity: 404,
+    emergency_services: true
+  },
+  {
+    name: 'Staten Island University Hospital',
+    address: '475 Seaview Avenue, Staten Island, NY 10305',
+    longitude: -74.0854,
+    latitude: 40.5934,
+    capacity: 714,
+    emergency_services: true
   }
 ];
 
@@ -116,6 +140,24 @@ const ambulances = [
     status: 'available',
     longitude: -73.9550,
     latitude: 40.7700
+  },
+  {
+    unit_number: 'AMB-006',
+    status: 'busy',
+    longitude: -73.9850,
+    latitude: 40.6750
+  },
+  {
+    unit_number: 'AMB-007',
+    status: 'offline',
+    longitude: -73.8200,
+    latitude: 40.7100
+  },
+  {
+    unit_number: 'AMB-008',
+    status: 'en-route',
+    longitude: -74.0800,
+    latitude: 40.6000
   }
 ];
 

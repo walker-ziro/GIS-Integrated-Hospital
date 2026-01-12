@@ -37,7 +37,7 @@ function Header({
         
         <div className="connection-status">
           <div className={`status-dot ${isConnected ? 'connected' : ''}`}></div>
-          <span>{isConnected ? 'Real-time Connected' : 'Connecting...'}</span>
+          <span>{isConnected ? 'Connected' : 'Connecting...'}</span>
         </div>
       </div>
     </header>

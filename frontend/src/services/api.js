@@ -37,13 +37,15 @@ export const proximityApi = {
     const params = new URLSearchParams();
     if (options.cache === false) params.append('cache', 'false');
     if (options.status) params.append('status', options.status);
+    if (options.radius) params.append('radius', options.radius);
     const query = params.toString() ? `?${params.toString()}` : '';
     return api.get(`/proximity/hospital/${hospitalId}${query}`);
   },
-  findTopNearestAmbulances: (hospitalId, limit = 3, status = null) => {
+  findTopNearestAmbulances: (hospitalId, limit = 3, status = null, radius = null) => {
     const params = new URLSearchParams();
     params.append('limit', limit);
     if (status) params.append('status', status);
+    if (radius) params.append('radius', radius);
     return api.get(`/proximity/hospital/${hospitalId}/top?${params.toString()}`);
   },
   findAmbulancesInRadius: (hospitalId, radiusMeters = 5000, status = null) => {

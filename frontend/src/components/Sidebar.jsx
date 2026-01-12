@@ -7,14 +7,20 @@ function Sidebar({
   hospitals,
   ambulances,
   selectedHospital,
+  selectedAmbulance,
   onHospitalSelect,
-  cacheStats,
-  onCacheInvalidate,
+  onAmbulanceSelect,
   nearestAmbulance,
   onDispatchCreated,
 }) {
   const [activeTab, setActiveTab] = useState('list');
-  const [filters, setFilters] = useState({});
+  const [filters, setFilters] = useState({
+    search: '',
+    status: '',
+    emergencyOnly: false,
+    minCapacity: 0,
+    radius: 5000,
+  });
 
   // Apply filters
   const filteredHospitals = hospitals.filter(h => {
@@ -115,7 +121,13 @@ function Sidebar({
                   </div>
                 ) : (
                   filteredAmbulances.map((ambulance) => (
-                    <div key={ambulance.id} className="list-item">
+                    <div 
+                      key={ambulance.id} 
+                      className={`list-item ${
+                        selectedAmbulance?.id === ambulance.id ? 'selected' : ''
+                      }`}
+                      onClick={() => onAmbulanceSelect(ambulance)}
+                    >
                       <div className="list-item-info">
                         <h4>{ambulance.unit_number}</h4>
                         <p>
@@ -132,41 +144,6 @@ function Sidebar({
               </div>
             </section>
 
-            {/* Cache Stats Section */}
-            <section className="sidebar-section">
-              <div className="sidebar-header">
-                <span>📊 Cache Stats</span>
-                <button
-                  className="header-btn"
-                  onClick={onCacheInvalidate}
-                  style={{ padding: '0.25rem 0.5rem', fontSize: '0.75rem' }}
-                >
-                  Clear
-                </button>
-              </div>
-              <div className="cache-stats">
-                {cacheStats ? (
-                  <>
-                    <div className="cache-stats-row">
-                      <span>Status:</span>
-                      <span style={{ color: cacheStats.connected ? '#27ae60' : '#e74c3c' }}>
-                        {cacheStats.connected ? '🟢 Connected' : '🔴 Disconnected'}
-                      </span>
-                    </div>
-                    <div className="cache-stats-row">
-                      <span>Cached Hospitals:</span>
-                      <span>{cacheStats.cachedHospitals || 0}</span>
-                    </div>
-                    <div className="cache-stats-row">
-                      <span>TTL:</span>
-                      <span>{cacheStats.ttl || 300}s</span>
-                    </div>
-                  </>
-                ) : (
-                  <div className="loading">Loading stats...</div>
-                )}
-              </div>
-            </section>
           </>
         )}
 
@@ -175,6 +152,7 @@ function Sidebar({
             onFilterChange={setFilters}
             hospitals={hospitals}
             ambulances={ambulances}
+            filters={filters}
           />
         )}
 

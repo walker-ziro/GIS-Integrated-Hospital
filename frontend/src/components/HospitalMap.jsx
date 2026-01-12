@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   MapContainer,
   TileLayer,
   Marker,
-  Popup,
   Polyline,
   Circle,
   useMap,
@@ -33,9 +32,22 @@ const createAmbulanceIcon = (status) => {
   });
 };
 
+// Custom hand pointer icon for selected items
+const createHandPointerIcon = () => {
+  return L.divIcon({
+    className: 'hand-pointer-marker',
+    html: '<div class="hand-pointer-inner">👇</div>',
+    iconSize: [40, 40],
+    iconAnchor: [20, 20], // Center of the 40x40 box
+    popupAnchor: [0, -40],
+  });
+};
+
 // Component to handle map view changes
-function MapController({ center, selectedHospital, proximityResult }) {
+function MapController({ center, selectedHospital, selectedAmbulance, proximityResult }) {
   const map = useMap();
+  const lastCenteredHospital = useRef(null);
+  const lastCenteredAmbulance = useRef(null);
 
   useEffect(() => {
     if (proximityResult) {
@@ -51,10 +63,18 @@ function MapController({ center, selectedHospital, proximityResult }) {
         ],
       ]);
       map.fitBounds(bounds, { padding: [50, 50] });
-    } else if (selectedHospital) {
+      lastCenteredHospital.current = null;
+      lastCenteredAmbulance.current = null;
+    } else if (selectedHospital && lastCenteredHospital.current !== selectedHospital.id) {
       map.setView([selectedHospital.latitude, selectedHospital.longitude], 15);
+      lastCenteredHospital.current = selectedHospital.id;
+      lastCenteredAmbulance.current = null;
+    } else if (selectedAmbulance && lastCenteredAmbulance.current !== selectedAmbulance.id) {
+      map.setView([selectedAmbulance.latitude, selectedAmbulance.longitude], 15);
+      lastCenteredAmbulance.current = selectedAmbulance.id;
+      lastCenteredHospital.current = null;
     }
-  }, [map, selectedHospital, proximityResult]);
+  }, [map, selectedHospital, selectedAmbulance, proximityResult]);
 
   return null;
 }
@@ -63,7 +83,11 @@ function HospitalMap({
   hospitals,
   ambulances,
   selectedHospital,
+  selectedAmbulance,
+  selectedHospitalCoords,
+  selectedAmbulanceCoords,
   onHospitalClick,
+  onAmbulanceClick,
   proximityResult,
   showRadius = false,
   radiusMeters = 5000,
@@ -115,6 +139,7 @@ function HospitalMap({
       <MapController
         center={center}
         selectedHospital={selectedHospital}
+        selectedAmbulance={selectedAmbulance}
         proximityResult={proximityResult}
       />
 
@@ -132,71 +157,53 @@ function HospitalMap({
         />
       )}
 
-      {/* Hospital Markers */}
-      {hospitals.map((hospital) => (
+      {/* Hand Pointer for Selected Hospital */}
+      {selectedHospitalCoords && (
         <Marker
-          key={`hospital-${hospital.id}`}
-          position={[parseFloat(hospital.latitude), parseFloat(hospital.longitude)]}
-          icon={createHospitalIcon()}
-          eventHandlers={{
-            click: () => onHospitalClick(hospital),
-          }}
-        >
-          <Popup>
-            <div className="popup-content">
-              <h4>{hospital.name}</h4>
-              <p>📍 {hospital.address}</p>
-              <p>🛏️ Capacity: {hospital.capacity} beds</p>
-              <p>
-                🚨 Emergency:{' '}
-                {hospital.emergency_services ? (
-                  <span style={{ color: '#27ae60' }}>Yes</span>
-                ) : (
-                  <span style={{ color: '#e74c3c' }}>No</span>
-                )}
-              </p>
-              <button
-                className="popup-btn"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onHospitalClick(hospital);
-                }}
-              >
-                Find Nearest Ambulance
-              </button>
-            </div>
-          </Popup>
-        </Marker>
-      ))}
+          key={`pointer-h-${selectedHospitalCoords.latitude}-${selectedHospitalCoords.longitude}`}
+          position={[parseFloat(selectedHospitalCoords.latitude), parseFloat(selectedHospitalCoords.longitude)]}
+          icon={createHandPointerIcon()}
+          zIndexOffset={1000}
+        />
+      )}
+
+      {/* Hand Pointer for Selected Ambulance */}
+      {selectedAmbulanceCoords && (
+        <Marker
+          key={`pointer-a-${selectedAmbulanceCoords.latitude}-${selectedAmbulanceCoords.longitude}`}
+          position={[parseFloat(selectedAmbulanceCoords.latitude), parseFloat(selectedAmbulanceCoords.longitude)]}
+          icon={createHandPointerIcon()}
+          zIndexOffset={1000}
+        />
+      )}
+
+      {/* Hospital Markers */}
+      {hospitals.map((hospital) => {
+        return (
+          <Marker
+            key={`hospital-${hospital.id}`}
+            position={[parseFloat(hospital.latitude), parseFloat(hospital.longitude)]}
+            icon={createHospitalIcon()}
+            eventHandlers={{
+              click: () => onHospitalClick(hospital),
+            }}
+          />
+        );
+      })}
 
       {/* Ambulance Markers */}
-      {ambulances.map((ambulance) => (
-        <Marker
-          key={`ambulance-${ambulance.id}`}
-          position={[parseFloat(ambulance.latitude), parseFloat(ambulance.longitude)]}
-          icon={createAmbulanceIcon(ambulance.status)}
-        >
-          <Popup>
-            <div className="popup-content">
-              <h4>🚑 {ambulance.unit_number}</h4>
-              <p>
-                Status:{' '}
-                <span className={`status-badge status-${ambulance.status}`}>
-                  {ambulance.status}
-                </span>
-              </p>
-              <p>
-                📍 {parseFloat(ambulance.latitude).toFixed(4)},{' '}
-                {parseFloat(ambulance.longitude).toFixed(4)}
-              </p>
-              <p>
-                🕐 Updated:{' '}
-                {new Date(ambulance.last_updated).toLocaleTimeString()}
-              </p>
-            </div>
-          </Popup>
-        </Marker>
-      ))}
+      {ambulances.map((ambulance) => {
+        return (
+          <Marker
+            key={`ambulance-${ambulance.id}`}
+            position={[parseFloat(ambulance.latitude), parseFloat(ambulance.longitude)]}
+            icon={createAmbulanceIcon(ambulance.status)}
+            eventHandlers={{
+              click: () => onAmbulanceClick && onAmbulanceClick(ambulance),
+            }}
+          />
+        );
+      })}
 
       {/* Proximity Line */}
       {polylinePositions && (

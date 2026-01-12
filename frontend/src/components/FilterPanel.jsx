@@ -1,17 +1,6 @@
-import { useState } from 'react';
-
-function FilterPanel({ onFilterChange, hospitals, ambulances }) {
-  const [filters, setFilters] = useState({
-    search: '',
-    status: '',
-    emergencyOnly: false,
-    minCapacity: 0,
-    radius: 5000,
-  });
-
+function FilterPanel({ onFilterChange, hospitals, ambulances, filters }) {
   const handleChange = (key, value) => {
     const newFilters = { ...filters, [key]: value };
-    setFilters(newFilters);
     onFilterChange(newFilters);
   };
 
@@ -44,7 +33,6 @@ function FilterPanel({ onFilterChange, hospitals, ambulances }) {
       minCapacity: 0,
       radius: 5000,
     };
-    setFilters(resetFilters);
     onFilterChange(resetFilters);
   };
 

@@ -1,4 +1,4 @@
-function ProximityPanel({ result, loading, error, onClose }) {
+function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFindTopN }) {
   if (loading) {
     return (
       <div className="proximity-panel">
@@ -87,6 +87,27 @@ function ProximityPanel({ result, loading, error, onClose }) {
       }}>
         Calculated at: {new Date(result.calculatedAt).toLocaleString()}
       </p>
+
+      {/* Action Buttons */}
+      <div style={{ marginTop: '1.5rem', borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
+        <p style={{ fontSize: '0.9rem', marginBottom: '0.75rem', fontWeight: '500', color: 'var(--text-color)' }}>
+          What would you like to do?
+        </p>
+        <button
+          className="popup-btn"
+          onClick={onFindNearest}
+          style={{ width: '100%', marginBottom: '0.5rem' }}
+        >
+          🚑 Find Nearest Ambulance
+        </button>
+        <button
+          className="popup-btn"
+          onClick={onFindTopN}
+          style={{ width: '100%' }}
+        >
+          🔍 Find Top N Nearest
+        </button>
+      </div>
     </div>
   );
 }

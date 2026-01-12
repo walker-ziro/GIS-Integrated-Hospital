@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { proximityApi } from '../services/api';
 
-function TopNPanel({ hospitalId, hospitalName, onClose, onAmbulanceSelect }) {
+function TopNPanel({ hospitalId, hospitalName, radiusMeters, onClose, onAmbulanceSelect }) {
   const [limit, setLimit] = useState(3);
   const [status, setStatus] = useState('');
   const [ambulances, setAmbulances] = useState([]);
@@ -17,7 +17,8 @@ function TopNPanel({ hospitalId, hospitalName, onClose, onAmbulanceSelect }) {
       const response = await proximityApi.findTopNearestAmbulances(
         hospitalId,
         limit,
-        status || null
+        status || null,
+        radiusMeters
       );
       setAmbulances(response.data.data.ambulances);
     } catch (err) {
@@ -31,7 +32,7 @@ function TopNPanel({ hospitalId, hospitalName, onClose, onAmbulanceSelect }) {
   // Fetch on mount and when params change
   useEffect(() => {
     fetchTopAmbulances();
-  }, [hospitalId, limit, status]);
+  }, [hospitalId, limit, status, radiusMeters]);
 
   return (
     <div className="proximity-panel" style={{ maxWidth: '600px' }}>

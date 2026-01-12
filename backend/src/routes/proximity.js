@@ -11,10 +11,12 @@ router.get('/hospital/:id', performanceMiddleware('/api/proximity/hospital/:id',
     const hospitalId = parseInt(req.params.id);
     const useCache = req.query.cache !== 'false';
     const statusFilter = req.query.status || null;
+    const radiusMeters = req.query.radius ? parseInt(req.query.radius) : null;
 
     const result = await proximityService.findNearestAmbulance(hospitalId, {
       useCache,
       statusFilter,
+      radiusMeters,
     });
 
     if (!result) {
@@ -44,9 +46,11 @@ router.get('/hospital/:id/top', performanceMiddleware('/api/proximity/hospital/:
     const hospitalId = parseInt(req.params.id);
     const limit = parseInt(req.query.limit) || 3;
     const statusFilter = req.query.status || null;
+    const radiusMeters = req.query.radius ? parseInt(req.query.radius) : null;
 
     const ambulances = await proximityService.findTopNearestAmbulances(hospitalId, limit, {
       statusFilter,
+      radiusMeters,
     });
 
     res.json({
@@ -54,6 +58,7 @@ router.get('/hospital/:id/top', performanceMiddleware('/api/proximity/hospital/:
       data: {
         hospitalId,
         limit,
+        radiusMeters,
         ambulances,
         count: ambulances.length,
       },

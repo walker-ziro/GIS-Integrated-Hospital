@@ -8,7 +8,7 @@ const proximityService = {
    * This is more accurate than Euclidean distance for geographic coordinates
    */
   async findNearestAmbulance(hospitalId, options = {}) {
-    const { useCache = true, statusFilter = null } = options;
+    const { useCache = true, statusFilter = null, radiusMeters = null } = options;
 
     // Check cache first if enabled
     if (useCache) {
@@ -41,11 +41,22 @@ const proximityService = {
     `;
 
     const params = [hospitalId];
+    const conditions = [];
+
+    // Add radius filter if specified
+    if (radiusMeters) {
+      conditions.push(`ST_DWithin(a.location, h.location, $${params.length + 1})`);
+      params.push(radiusMeters);
+    }
 
     // Optionally filter by ambulance status
     if (statusFilter) {
-      query += ` WHERE a.status = $2`;
+      conditions.push(`a.status = $${params.length + 1}`);
       params.push(statusFilter);
+    }
+
+    if (conditions.length > 0) {
+      query += ` WHERE ${conditions.join(' AND ')}`;
     }
 
     query += `
@@ -102,7 +113,7 @@ const proximityService = {
    * Find top N nearest ambulances to a hospital
    */
   async findTopNearestAmbulances(hospitalId, limit = 3, options = {}) {
-    const { statusFilter = null } = options;
+    const { statusFilter = null, radiusMeters = null } = options;
 
     let query = `
       WITH hospital AS (
@@ -123,10 +134,22 @@ const proximityService = {
     `;
 
     const params = [hospitalId];
+    const conditions = [];
 
+    // Add radius filter if specified
+    if (radiusMeters) {
+      conditions.push(`ST_DWithin(a.location, h.location, $${params.length + 1})`);
+      params.push(radiusMeters);
+    }
+
+    // Optionally filter by ambulance status
     if (statusFilter) {
-      query += ` WHERE a.status = $2`;
+      conditions.push(`a.status = $${params.length + 1}`);
       params.push(statusFilter);
+    }
+
+    if (conditions.length > 0) {
+      query += ` WHERE ${conditions.join(' AND ')}`;
     }
 
     query += `
