@@ -15,7 +15,8 @@ function FilterPanel({ onFilterChange, hospitals, ambulances }) {
     onFilterChange(newFilters);
   };
 
-  const filteredHospitals = hospitals.filter(h => {
+  // Calculate filtered counts based on current filters
+  const filteredHospitalsCount = hospitals.filter(h => {
     if (filters.search && !h.name.toLowerCase().includes(filters.search.toLowerCase())) {
       return false;
     }
@@ -26,19 +27,42 @@ function FilterPanel({ onFilterChange, hospitals, ambulances }) {
       return false;
     }
     return true;
-  });
+  }).length;
 
-  const filteredAmbulances = ambulances.filter(a => {
+  const filteredAmbulancesCount = ambulances.filter(a => {
     if (filters.status && a.status !== filters.status) {
       return false;
     }
     return true;
-  });
+  }).length;
+
+  const handleReset = () => {
+    const resetFilters = {
+      search: '',
+      status: '',
+      emergencyOnly: false,
+      minCapacity: 0,
+      radius: 5000,
+    };
+    setFilters(resetFilters);
+    onFilterChange(resetFilters);
+  };
 
   return (
     <div className="filter-section">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+        <h3 style={{ margin: 0, fontSize: '1rem' }}>🔍 Filter Options</h3>
+        <button
+          onClick={handleReset}
+          className="popup-btn"
+          style={{ padding: '0.25rem 0.75rem', fontSize: '0.8rem' }}
+        >
+          Reset All
+        </button>
+      </div>
+
       <div className="filter-group">
-        <label>🔍 Search Hospitals</label>
+        <label>🏥 Search Hospitals</label>
         <input
           type="text"
           placeholder="Search by name..."
@@ -103,9 +127,20 @@ function FilterPanel({ onFilterChange, hospitals, ambulances }) {
         />
       </div>
 
-      <div style={{ marginTop: '1rem', padding: '0.75rem', background: 'rgba(52, 152, 219, 0.1)', borderRadius: '5px', fontSize: '0.85rem' }}>
-        <div>📊 Showing: {filteredHospitals.length} / {hospitals.length} hospitals</div>
-        <div>🚑 Showing: {filteredAmbulances.length} / {ambulances.length} ambulances</div>
+      <div style={{ marginTop: '1.5rem', padding: '1rem', background: 'var(--primary-color)', color: 'white', borderRadius: '8px', fontSize: '0.9rem' }}>
+        <div style={{ fontWeight: 'bold', marginBottom: '0.5rem' }}>📊 Filtered Results</div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+          <span>Hospitals:</span>
+          <span style={{ fontWeight: 'bold' }}>{filteredHospitalsCount} / {hospitals.length}</span>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>Ambulances:</span>
+          <span style={{ fontWeight: 'bold' }}>{filteredAmbulancesCount} / {ambulances.length}</span>
+        </div>
+      </div>
+
+      <div style={{ marginTop: '1rem', padding: '0.75rem', background: 'rgba(243, 156, 18, 0.1)', borderRadius: '5px', fontSize: '0.8rem', color: '#f39c12' }}>
+        💡 <strong>Tip:</strong> Switch to the "List" tab to see filtered results
       </div>
     </div>
   );
