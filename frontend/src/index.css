@@ -5,22 +5,28 @@
 }
 
 :root {
-  --primary-color: #3498db;
-  --secondary-color: #2ecc71;
-  --danger-color: #e74c3c;
-  --warning-color: #f39c12;
-  --dark-color: #2c3e50;
-  --light-color: #ecf0f1;
-  --shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-  --bg-color: #ecf0f1;
-  --text-color: #2c3e50;
-  --card-bg: #ffffff;
-  --border-color: #ddd;
+  /* DycoVue-inspired professional color scheme */
+  --primary-color: #1B6BA8;
+  --primary-hover: #155A8F;
+  --primary-light: #E3F2FD;
+  --secondary-color: #27AE60;
+  --danger-color: #E74C3C;
+  --warning-color: #F39C12;
+  --dark-color: #2C3E50;
+  --light-color: #F5F7FA;
+  --shadow: 0 2px 12px rgba(27, 107, 168, 0.15);
+  --shadow-lg: 0 4px 20px rgba(27, 107, 168, 0.2);
+  --bg-color: #FFFFFF;
+  --text-color: #2C3E50;
+  --text-secondary: #5A6C7D;
+  --card-bg: #FFFFFF;
+  --border-color: #E0E6ED;
+  --accent-blue: #1B6BA8;
 }
 
 body {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  background-color: var(--bg-color);
+  background-color: var(--light-color);
   color: var(--text-color);
 }
 
@@ -32,9 +38,9 @@ body {
 
 /* Header Styles */
 .header {
-  background: linear-gradient(135deg, var(--primary-color), #2980b9);
+  background: var(--primary-color);
   color: white;
-  padding: 1rem 2rem;
+  padding: 1.25rem 2rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -44,6 +50,7 @@ body {
 
 .header h1 {
   font-size: 1.5rem;
+  font-weight: 600;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -57,13 +64,14 @@ body {
 
 .header-btn {
   background: rgba(255, 255, 255, 0.2);
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.3);
   color: white;
-  padding: 0.5rem 1rem;
-  border-radius: 5px;
+  padding: 0.6rem 1.2rem;
+  border-radius: 6px;
   cursor: pointer;
   font-size: 0.9rem;
-  transition: background 0.3s;
+  font-weight: 500;
+  transition: all 0.3s ease;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -71,6 +79,8 @@ body {
 
 .header-btn:hover {
   background: rgba(255, 255, 255, 0.3);
+  border-color: rgba(255, 255, 255, 0.5);
+  transform: translateY(-1px);
 }
 
 .header-btn:disabled {
@@ -213,12 +223,12 @@ body {
   transform: translateX(-50%);
   background: var(--card-bg);
   padding: 1.5rem;
-  border-radius: 10px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  border-radius: 12px;
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border-color);
   z-index: 1000;
   min-width: 350px;
   max-width: 500px;
-  transition: background-color 0.3s;
 }
 
 .proximity-panel h3 {
@@ -264,10 +274,11 @@ body {
 .proximity-distance {
   grid-column: 1 / -1;
   text-align: center;
-  padding: 1rem;
-  background: linear-gradient(135deg, var(--primary-color), #2980b9);
+  padding: 1.25rem;
+  background: var(--primary-color);
   color: white;
-  border-radius: 5px;
+  border-radius: 8px;
+  box-shadow: var(--shadow);
 }
 
 .proximity-distance .distance-value {
@@ -457,20 +468,20 @@ body {
 }
 
 .popup-btn {
-  background: var(--primary-color);
-  color: white;
-  border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 5px;
+  background:65rem 1.2rem;
+  border-radius: 6px;
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.9rem;
+  font-weight: 500;
   margin-top: 0.5rem;
   width: 100%;
-  transition: background 0.3s;
+  transition: all 0.3s ease;
 }
 
 .popup-btn:hover {
-  background: #2980b9;
+  background: var(--primary-hover);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
 }
 
 /* Responsive Design */
@@ -520,19 +531,21 @@ body {
 
 .modal {
   background: var(--card-bg);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 2rem;
   max-width: 600px;
   max-height: 80vh;
   overflow-y: auto;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-lg);
+  border: 1px solid var(--border-color);
   animation: slideUp 0.3s;
   position: relative;
 }
 
 .modal h2 {
   margin-bottom: 1.5rem;
-  color: var(--text-color);
+  color: var(--primary-color);
+  font-weight: 600;
 }
 
 .modal-close {
@@ -830,29 +843,31 @@ body {
   display: flex;
   gap: 0.5rem;
   padding: 1rem;
-  background: var(--bg-color);
+  background: var(--card-bg);
   border-bottom: 2px solid var(--border-color);
 }
 
 .tab {
-  padding: 0.5rem 1rem;
+  padding: 0.65rem 1.2rem;
   border: none;
   background: transparent;
-  color: var(--text-color);
+  color: var(--text-secondary);
   cursor: pointer;
-  border-radius: 5px 5px 0 0;
-  transition: all 0.3s;
+  border-radius: 6px 6px 0 0;
+  transition: all 0.2s ease;
   font-size: 0.9rem;
+  font-weight: 500;
 }
 
 .tab:hover {
-  background: var(--light-color);
+  background: var(--primary-light);
+  color: var(--primary-color);
 }
 
 .tab.active {
-  background: var(--card-bg);
-  border-bottom: 3px solid var(--primary-color);
-  font-weight: bold;
+  background: var(--primary-color);
+  color: white;
+  font-weight: 600;
 }
 
 .tab-content {
