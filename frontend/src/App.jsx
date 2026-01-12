@@ -5,7 +5,6 @@ import HospitalMap from './components/HospitalMap';
 import ProximityPanel from './components/ProximityPanel';
 import TopNPanel from './components/TopNPanel';
 import AnalyticsModal from './components/AnalyticsModal';
-import { useTheme } from './contexts/ThemeContext';
 import {
   useHospitals,
   useAmbulances,
@@ -21,7 +20,6 @@ function App() {
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [showRadius, setShowRadius] = useState(false);
   const [radiusMeters, setRadiusMeters] = useState(5000);
-  const { theme } = useTheme();
 
   // Data hooks
   const { hospitals, loading: hospitalsLoading, refetch: refetchHospitals } = useHospitals();
@@ -187,15 +185,14 @@ function App() {
             proximityResult={proximityResult}
             showRadius={showRadius}
             radiusMeters={radiusMeters}
-            theme={theme}
           />
-          
-          {!showTopN && (proximityResult || proximityLoading || proximityError) && (
+
+          {proximityResult && !showTopN && (
             <ProximityPanel
               result={proximityResult}
-              loading={proximityLoading}
-              error={proximityError}
               onClose={handleCloseProximity}
+              hospitalName={selectedHospital?.name}
+              onDispatch={handleDispatchCreated}
             />
           )}
 

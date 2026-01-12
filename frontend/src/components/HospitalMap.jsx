@@ -67,16 +67,12 @@ function HospitalMap({
   proximityResult,
   showRadius = false,
   radiusMeters = 5000,
-  theme = 'light',
 }) {
   // NYC center coordinates
   const defaultCenter = [40.7580, -73.9855];
 
-  // Map tiles based on theme - using more reliable tile providers
-  const mapTileUrl = theme === 'dark'
-    ? 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png'
-    : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-
+  // Map tiles - using CartoDB Voyager for reliable, clean display
+  const mapTileUrl = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
   const attribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
   // Calculate center based on hospitals
@@ -110,7 +106,6 @@ function HospitalMap({
       className="map-container"
     >
       <TileLayer
-        key={theme}
         attribution={attribution}
         url={mapTileUrl}
         maxZoom={19}
