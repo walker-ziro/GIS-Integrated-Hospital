@@ -230,6 +230,8 @@ body {
   z-index: 1000;
   min-width: 350px;
   max-width: 500px;
+  max-height: 80vh;
+  overflow-y: auto;
 }
 
 .proximity-panel h3 {
@@ -1214,6 +1216,8 @@ body {
   z-index: 1000;
   min-width: 250px;
   max-width: 300px;
+  max-height: 80vh;
+  overflow-y: auto;
   animation: slideUp 0.3s ease-out;
 }
 
