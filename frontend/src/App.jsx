@@ -104,6 +104,8 @@ function App() {
   const handleShowTopN = useCallback(() => {
     if (selectedHospital) {
       clearResult();
+      setSelectedAmbulance(null); // Ensure ambulance selection is cleared
+      setSelectedAmbulanceCoords(null);
       setShowTopN(true);
     }
   }, [selectedHospital, clearResult]);
@@ -251,7 +253,7 @@ function App() {
           )}
 
           {/* Selection Prompt Panel */}
-          {selectedHospital && !proximityResult && !showTopN && (
+          {selectedHospital && !proximityResult && !proximityLoading && !showTopN && (
             <div className="selection-prompt">
               <h4>🏥 {selectedHospital.name}</h4>
               <div style={{ marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border-color)' }}>
@@ -289,7 +291,7 @@ function App() {
             </div>
           )}
 
-          {selectedAmbulance && !proximityResult && (
+          {selectedAmbulance && !proximityResult && !proximityLoading && (
             <div className="selection-prompt">
               <h4>🚑 {selectedAmbulance.unit_number}</h4>
               <div style={{ marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border-color)' }}>
@@ -340,9 +342,10 @@ function App() {
             radiusMeters={radiusMeters}
           />
 
-          {proximityResult && !showTopN && (
+          {(proximityResult || proximityLoading) && !showTopN && (
             <ProximityPanel
               result={proximityResult}
+              loading={proximityLoading}
               onClose={handleCloseProximity}
               onFindNearest={handleFindNearestAmbulance}
               onFindTopN={handleShowTopN}

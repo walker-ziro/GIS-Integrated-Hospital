@@ -36,7 +36,25 @@ function AnalyticsModal({ onClose }) {
         setEndpointData(endpointRes.data.data);
       } else if (activeTab === 'network') {
         const matrixRes = await proximityApi.getProximityMatrix();
-        setProximityMatrix(matrixRes.data.data);
+        // Flatten the grouped response for the table
+        const flatMatrix = [];
+        if (Array.isArray(matrixRes.data.data)) {
+          matrixRes.data.data.forEach(hospitalGroup => {
+             if (hospitalGroup.ambulances) {
+               hospitalGroup.ambulances.forEach(amb => {
+                 flatMatrix.push({
+                   hospitalName: hospitalGroup.hospitalName,
+                   ambulanceUnit: amb.unitNumber,
+                   distance: { kilometers: (amb.distanceMeters / 1000).toFixed(2) },
+                   duration: { seconds: (amb.distanceMeters / 13.8) } // Approx 50km/h (13.8 m/s)
+                 });
+               });
+             }
+          });
+        }
+        // Sort by distance
+        flatMatrix.sort((a, b) => parseFloat(a.distance.kilometers) - parseFloat(b.distance.kilometers));
+        setProximityMatrix(flatMatrix);
       }
 
     } catch (error) {
@@ -183,10 +201,10 @@ function AnalyticsModal({ onClose }) {
                                 <tbody>
                                     {endpointData.map((ep, i) => (
                                         <tr key={i} style={{borderBottom: '1px solid var(--border-color)'}}>
-                                            <td style={{padding: '0.5rem', fontWeight: 'bold'}}>{ep.method}</td>
-                                            <td style={{padding: '0.5rem'}}>{ep.route}</td>
-                                            <td style={{padding: '0.5rem'}}>{ep.count}</td>
-                                            <td style={{padding: '0.5rem'}}>{Math.round(ep.avg_time)}</td>
+                                            <td style={{padding: '0.5rem', fontWeight: 'bold'}}>{ep.endpoint && ep.endpoint.includes(' ') ? ep.endpoint.split(' ')[0] : 'REQ'}</td>
+                                            <td style={{padding: '0.5rem'}}>{ep.endpoint}</td>
+                                            <td style={{padding: '0.5rem'}}>{ep.request_count}</td>
+                                            <td style={{padding: '0.5rem'}}>{Math.round(ep.avg_execution_time)}</td>
                                         </tr>
                                     ))}
                                 </tbody>

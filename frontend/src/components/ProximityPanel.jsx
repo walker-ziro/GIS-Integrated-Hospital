@@ -128,19 +128,13 @@ function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFind
         <p style={{ fontSize: '0.9rem', marginBottom: '0.75rem', fontWeight: '500', color: 'var(--text-color)' }}>
           What would you like to do?
         </p>
-        <button
-          className="popup-btn"
-          onClick={onFindNearest}
-          style={{ width: '100%', marginBottom: '0.5rem' }}
-        >
-          🚑 Find Nearest Ambulance
-        </button>
+        
         <button
           className="popup-btn"
           onClick={onFindTopN}
           style={{ width: '100%', marginBottom: '0.5rem' }}
         >
-          🔍 Find Top N Nearest
+          🔍 Find Top 3 Nearest
         </button>
         {onFindRadius && (
           <button

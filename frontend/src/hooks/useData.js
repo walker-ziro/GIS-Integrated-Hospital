@@ -151,10 +151,15 @@ export function useProximity() {
         setError(null);
         // Ensure backend supports this endpoint or similar logic
         const response = await proximityApi.findAmbulancesInRadius(hospitalId, radiusMeters, options.status);
-        // We might want to store this in proximityResult or a separate state?
-        // Let's modify proximityResult structure to accommodate list or single
+        
+        // Transform array response into the object structure ProximityPanel expects
+        const ambulances = Array.isArray(response.data.data) ? response.data.data : [];
+        
         setProximityResult({
-            ...response.data.data,
+            ambulances: ambulances,
+            hospitalId: hospitalId,
+            radiusMeters: radiusMeters,
+            count: ambulances.length,
             type: 'radius'
         });
         return response.data.data;
