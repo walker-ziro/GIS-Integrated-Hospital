@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
+import { useNotification } from './contexts/NotificationContext';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import HospitalMap from './components/HospitalMap';
@@ -14,6 +15,7 @@ import {
 } from './hooks/useData';
 
 function App() {
+  const notify = useNotification();
   const [selectedHospital, setSelectedHospital] = useState(null);
   const [selectedAmbulance, setSelectedAmbulance] = useState(null);
   const [selectedHospitalCoords, setSelectedHospitalCoords] = useState(null);
@@ -163,11 +165,23 @@ function App() {
   }, [clearResult]);
 
   // Handle dispatch created
-  const handleDispatchCreated = useCallback(() => {
-    clearResult();
-    setSelectedHospital(null);
-    setSelectedHospitalCoords(null);
-  }, [clearResult]);
+  const handleDispatchCreated = useCallback(async (hospitalId, ambulanceId) => {
+    try {
+      const { dispatchApi } = await import('./services/api');
+      await dispatchApi.create(hospitalId, ambulanceId, 'Dispatched from proximity panel');
+      
+      // Clear selection and refresh data
+      clearResult();
+      setSelectedHospital(null);
+      setSelectedHospitalCoords(null);
+      await refetchAmbulances();
+      
+      notify.success('Ambulance dispatched successfully!');
+    } catch (error) {
+      console.error('Failed to dispatch:', error);
+      notify.error('Failed to dispatch ambulance: ' + (error.response?.data?.error || error.message));
+    }
+  }, [notify, clearResult, refetchAmbulances]);
 
   // Get nearest ambulance object
   const nearestAmbulance = proximityResult?.nearestAmbulance

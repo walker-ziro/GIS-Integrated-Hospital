@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
+import { useNotification } from '../contexts/NotificationContext';
 import { dispatchApi } from '../services/api';
 
 function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }) {
+  const notify = useNotification();
   const [activeTab, setActiveTab] = useState('active');
   const [dispatching, setDispatching] = useState(false);
   const [activeDispatches, setActiveDispatches] = useState([]);
@@ -69,8 +71,9 @@ function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }
       );
       await fetchActiveDispatches();
       if (onDispatchCreated) onDispatchCreated();
+      notify.success('Ambulance dispatched successfully!');
     } catch (error) {
-      alert('Failed to dispatch ambulance: ' + error.message);
+      notify.error('Failed to dispatch ambulance: ' + error.message);
     } finally {
       setDispatching(false);
     }
@@ -82,8 +85,9 @@ function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }
       await fetchActiveDispatches();
       await fetchStats();
       if (activeTab === 'history') fetchHistoryDispatches();
+      notify.success('Dispatch completed successfully');
     } catch (error) {
-      alert('Failed to complete dispatch: ' + error.message);
+      notify.error('Failed to complete dispatch: ' + error.message);
     }
   };
 
@@ -93,8 +97,9 @@ function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }
       await fetchActiveDispatches();
       await fetchStats();
       if (activeTab === 'history') fetchHistoryDispatches();
+      notify.warning('Dispatch cancelled');
     } catch (error) {
-      alert('Failed to cancel dispatch: ' + error.message);
+      notify.error('Failed to cancel dispatch: ' + error.message);
     }
   };
 

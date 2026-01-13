@@ -1,4 +1,4 @@
-function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFindTopN, onFindRadius }) {
+function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFindTopN, onFindRadius, hospitalName, onDispatch }) {
   if (loading) {
     return (
       <div className="proximity-panel">
@@ -106,14 +106,6 @@ function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFind
         </div>
       </div>
       
-      <div className={`cache-indicator ${result.fromCache ? 'cache-hit' : 'cache-miss'}`}>
-        {result.fromCache ? (
-          <>⚡ Result from cache (faster response)</>
-        ) : (
-          <>🔍 Fresh calculation from database</>
-        )}
-      </div>
-      
       <p style={{ 
         textAlign: 'center', 
         marginTop: '0.5rem', 
@@ -128,6 +120,20 @@ function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFind
         <p style={{ fontSize: '0.9rem', marginBottom: '0.75rem', fontWeight: '500', color: 'var(--text-color)' }}>
           What would you like to do?
         </p>
+        
+        <button
+          className="popup-btn"
+          onClick={() => onDispatch && onDispatch(result.hospital.id, result.nearestAmbulance.id)}
+          disabled={!onDispatch || result.nearestAmbulance.status !== 'available'}
+          style={{ 
+            width: '100%', 
+            marginBottom: '0.5rem',
+            background: result.nearestAmbulance.status === 'available' ? 'var(--secondary-color)' : '#95a5a6',
+            cursor: result.nearestAmbulance.status === 'available' ? 'pointer' : 'not-allowed'
+          }}
+        >
+          🚑 {result.nearestAmbulance.status === 'available' ? 'Dispatch This Ambulance' : 'Ambulance Not Available'}
+        </button>
         
         <button
           className="popup-btn"

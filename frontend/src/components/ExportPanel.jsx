@@ -1,7 +1,11 @@
+import { useNotification } from '../contexts/NotificationContext';
+
 function ExportPanel({ hospitals, ambulances }) {
+  const notify = useNotification();
+  
   const exportToCSV = (data, filename) => {
     if (!data || data.length === 0) {
-      alert('No data to export');
+      notify.warning('No data to export');
       return;
     }
 
@@ -35,6 +39,8 @@ function ExportPanel({ hospitals, ambulances }) {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    
+    notify.success(`${filename} exported successfully`);
   };
 
   const exportHospitals = () => {

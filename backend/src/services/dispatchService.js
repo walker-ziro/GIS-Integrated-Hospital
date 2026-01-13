@@ -138,7 +138,7 @@ const dispatchService = {
         COUNT(CASE WHEN status = 'completed' THEN 1 END) as completed,
         COUNT(CASE WHEN status = 'dispatched' THEN 1 END) as active,
         COUNT(CASE WHEN status = 'cancelled' THEN 1 END) as cancelled,
-        AVG(EXTRACT(EPOCH FROM (arrival_time - dispatch_time))) as avg_response_time_seconds
+        AVG(EXTRACT(EPOCH FROM (arrival_time - dispatch_time))) FILTER (WHERE status = 'completed' AND arrival_time IS NOT NULL) as avg_response_time_seconds
       FROM dispatches
       WHERE dispatch_time > NOW() - INTERVAL '${timeRange} hours'
     `);

@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useNotification } from '../contexts/NotificationContext';
 import { hospitalApi, ambulanceApi } from '../services/api';
 
 function ManagementPanel({ hospitals, ambulances, onRefresh }) {
+  const notify = useNotification();
   const [activeTab, setActiveTab] = useState('hospitals');
   const [editingItem, setEditingItem] = useState(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -71,11 +73,16 @@ function ManagementPanel({ hospitals, ambulances, onRefresh }) {
         }
       }
       
+      const action = isCreating ? 'created' : 'updated';
+      const itemType = activeTab === 'hospitals' ? 'Hospital' : 'Ambulance';
+      notify.success(`${itemType} ${action} successfully`);
+      
       resetForm();
       if (onRefresh) onRefresh();
     } catch (err) {
       console.error(err);
       setError(err.response?.data?.message || err.message || 'Operation failed');
+      notify.error(err.response?.data?.message || err.message || 'Operation failed');
     } finally {
       setLoading(false);
     }
@@ -88,13 +95,15 @@ function ManagementPanel({ hospitals, ambulances, onRefresh }) {
     try {
       if (activeTab === 'hospitals') {
         await hospitalApi.delete(id);
+        notify.success('Hospital deleted successfully');
       } else {
         await ambulanceApi.delete(id);
+        notify.success('Ambulance deleted successfully');
       }
       if (onRefresh) onRefresh();
     } catch (err) {
       console.error(err);
-      alert('Failed to delete: ' + (err.message || 'Unknown error'));
+      notify.error('Failed to delete: ' + (err.message || 'Unknown error'));
     } finally {
       setLoading(false);
     }

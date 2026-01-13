@@ -173,10 +173,11 @@ A production-ready full-stack web application for real-time hospital and ambulan
 
 ### Basic Operations
 
-1. **View Map**: Interactive Leaflet map shows all hospitals (red markers) and ambulances (blue markers)
+1. **View Map**: Interactive Leaflet map shows all hospitals (🏥) and ambulances (🚑)
 2. **Select Hospital**: Click any hospital marker to select it
-3. **Find Nearest**: Click "Find Nearest Ambulance" to see closest available unit
-4. **Dispatch**: Click "Dispatch This Ambulance" to send it to the hospital
+3. **Find Nearest**: Click "Find Nearest Ambulance" button to calculate closest available unit
+4. **Dispatch Ambulance**: In the proximity result panel, click "🚑 Dispatch This Ambulance" to create a dispatch
+5. **Track Dispatches**: Go to the "🚑 Dispatch" tab in the sidebar to monitor all active dispatches and mark them as completed
 
 ### Advanced Features
 
@@ -503,74 +504,160 @@ CACHE_TTL=300
 
 ---
 
-# 📝 Learning Log
+# 📝 Learning Log: Overcoming Technical Challenges
 
-## The Most Challenging Bug: PostGIS Geography vs Geometry Confusion
+## Most Challenging Bug: React Map Component Crash on Radius Search
 
 ### The Problem
 
-When implementing the proximity feature, I initially used `ST_MakePoint()` directly without specifying the spatial reference system (SRID), and stored coordinates as the `GEOMETRY` type instead of `GEOGRAPHY`. This led to completely incorrect distance calculations.
+After implementing a new "Find within 5km" feature, clicking the radius search button caused the entire application to crash with a blank white screen. The browser console showed:
+```
+TypeError: Cannot read properties of undefined (reading 'coordinates')
+    at HospitalMap.jsx:115
+```
 
-The symptoms were:
-- Distance values were extremely small (like 0.003 instead of 300 meters)
-- The "nearest" ambulance wasn't always the visually closest one on the map
-- Results were inconsistent depending on the coordinate values
+The application had been working perfectly for the standard "Find Nearest Ambulance" feature, but the new radius search completely broke the map visualization.
 
 ### Research Process
 
-1. **Initial Confusion**: I first thought the issue was with Leaflet's coordinate system (Leaflet uses [lat, lng] while PostGIS uses [lng, lat]).
+**1. Initial Investigation (Stack Trace Analysis)**
+- The error pointed to `HospitalMap.jsx` line 115, specifically in the `polylinePositions` useMemo hook
+- This hook was attempting to draw a line between the hospital and the nearest ambulance
+- Examined the code and found it unconditionally tried to access `proximityResult.hospital.coordinates` and `proximityResult.nearestAmbulance.coordinates`
 
-2. **Documentation Deep Dive**: After reading the PostGIS documentation, I discovered the critical difference:
-   - `GEOMETRY` type treats coordinates as Cartesian (flat plane) - distance is in "degrees"
-   - `GEOGRAPHY` type treats coordinates as spherical - distance is in meters
+**2. Data Structure Analysis**
+- Used browser DevTools to inspect the `proximityResult` object structure
+- Discovered the existing "Nearest" search returned:
+  ```javascript
+  {
+    hospital: { coordinates: { latitude, longitude }, ... },
+    nearestAmbulance: { coordinates: { latitude, longitude }, ... },
+    distance: { ... }
+  }
+  ```
+- But the new "Radius" search returned a completely different structure:
+  ```javascript
+  {
+    type: 'radius',
+    ambulances: [...],  // Array of multiple ambulances
+    hospitalId: 1,
+    radiusMeters: 5000,
+    count: 3
+  }
+  ```
 
-3. **Stack Overflow Research**: Found multiple threads discussing this exact issue. Key insight: using `GEOGRAPHY` is essential for accurate real-world distance calculations, especially for locations far from the equator.
+**3. Root Cause Identification**
+The `HospitalMap` component had an implicit assumption baked into its logic: every `proximityResult` would always contain single-point data (one hospital, one ambulance) for drawing a connection line. The radius search violated this assumption by returning multiple ambulances without individual coordinate references at the root level.
 
-4. **Testing**: Created a test query comparing both approaches:
-   ```sql
-   -- Wrong (geometry, returns degrees)
-   SELECT ST_Distance(
-     ST_MakePoint(-73.95, 40.76)::geometry,
-     ST_MakePoint(-73.97, 40.74)::geometry
-   ); -- Returns ~0.028
-
-   -- Correct (geography, returns meters)
-   SELECT ST_Distance(
-     ST_SetSRID(ST_MakePoint(-73.95, 40.76), 4326)::geography,
-     ST_SetSRID(ST_MakePoint(-73.97, 40.74), 4326)::geography
-   ); -- Returns ~2800 (meters)
-   ```
+**4. Research & Solution Design**
+- Reviewed React documentation on conditional rendering and type checking
+- Studied the Leaflet Polyline API to understand when lines should/shouldn't be drawn
+- Researched best practices for handling polymorphic data structures in React components
+- Decided on a discriminated union pattern using the `type` field to differentiate result types
 
 ### The Solution
 
-1. **Schema Change**: Changed column types from `GEOMETRY` to `GEOGRAPHY`:
-   ```sql
-   location GEOGRAPHY(POINT, 4326) NOT NULL
-   ```
+**1. Backend Data Structure Enhancement**
+Added a `type` field to distinguish between result types:
+```javascript
+// In useData.js hook
+setProximityResult({
+    type: 'radius',  // Discriminator field
+    ambulances: ambulances,
+    hospitalId: hospitalId,
+    radiusMeters: radiusMeters,
+    count: ambulances.length
+});
+```
 
-2. **SRID Specification**: Always specify SRID 4326 (WGS84) when creating points:
-   ```sql
-   ST_SetSRID(ST_MakePoint($1, $2), 4326)::geography
-   ```
+**2. Frontend Defensive Programming**
+Updated `HospitalMap.jsx` to safely handle both result types:
+```javascript
+const polylinePositions = useMemo(() => {
+  // Guard clause: return null for radius results or missing data
+  if (!proximityResult || 
+      proximityResult.type === 'radius' || 
+      !proximityResult.hospital || 
+      !proximityResult.nearestAmbulance) {
+    return null;
+  }
+  
+  // Only draw line for single-point results
+  return [
+    [proximityResult.hospital.coordinates.latitude, ...],
+    [proximityResult.nearestAmbulance.coordinates.latitude, ...]
+  ];
+}, [proximityResult]);
+```
 
-3. **Proper Distance Calculation**: The `ST_Distance` function on `GEOGRAPHY` types automatically returns geodesic distance in meters.
+**3. Map Controller Logic Enhancement**
+Updated the `MapController` component to handle view positioning for different result types:
+```javascript
+if (proximityResult && proximityResult.type !== 'radius' && 
+    proximityResult.hospital && proximityResult.nearestAmbulance) {
+  // Fit bounds for single-point results
+  const bounds = L.latLngBounds([...]);
+  map.fitBounds(bounds, { padding: [50, 50] });
+} else if (proximityResult && proximityResult.type === 'radius' && selectedHospital) {
+  // Center on hospital for radius results
+  map.setView([selectedHospital.latitude, selectedHospital.longitude], 13);
+}
+```
+
+**4. Enhanced Visualization**
+Added automatic circle rendering for radius results:
+```javascript
+{(selectedHospital && ((showRadius) || (proximityResult && proximityResult.type === 'radius'))) && (
+  <Circle
+    center={[...]}
+    radius={proximityResult?.radiusMeters || radiusMeters}
+    pathOptions={{ color: '#3498db', fillOpacity: 0.1 }}
+  />
+)}
+```
 
 ### Key Takeaways
 
-1. **Always use GEOGRAPHY for geographic data**: If you're working with lat/lng coordinates representing real-world locations, use the `GEOGRAPHY` type, not `GEOMETRY`.
+**1. Always Validate Data Structure Assumptions**
+Components should never assume a specific data shape without validation. When adding new features that return different data structures, audit all consumers of that data.
 
-2. **Specify SRID explicitly**: Always use `ST_SetSRID()` with 4326 for WGS84 coordinates.
+**2. Use Discriminated Unions for Polymorphic Data**
+Adding a `type` field makes it explicit what shape the data has, enabling type-safe handling:
+```javascript
+if (result.type === 'radius') {
+  // Handle radius-specific logic
+} else {
+  // Handle nearest-ambulance logic
+}
+```
 
-3. **Test with known distances**: Validate your spatial queries against known distances (e.g., Google Maps) to ensure accuracy.
+**3. Implement Defensive Programming Patterns**
+- Use guard clauses to fail fast
+- Check for null/undefined before property access
+- Provide fallback behavior for edge cases
 
-4. **Read the documentation carefully**: PostGIS has excellent documentation that clearly explains these distinctions.
+**4. TypeScript Would Have Caught This Early**
+If this project used TypeScript, the type system would have flagged the incompatible data structures at compile time, saving hours of debugging. Consider adopting TypeScript for larger projects.
 
-### Impact
+**5. Component Coupling is a Design Smell**
+The tight coupling between `useData.js`, `App.jsx`, and `HospitalMap.jsx` made this bug harder to track down. A more decoupled architecture with explicit interfaces would have made the incompatibility obvious immediately.
 
-After fixing this issue:
-- Distance calculations are now accurate to within a few meters
-- The nearest ambulance is correctly identified
-- The application properly handles locations anywhere on Earth, not just near the equator
+### Impact & Results
+
+After implementing these fixes:
+- ✅ Radius search works perfectly without crashing
+- ✅ Map correctly displays the search radius circle
+- ✅ Both "Nearest" and "Radius" search modes coexist seamlessly
+- ✅ Code is more maintainable with explicit type checking
+- ✅ Future feature additions will be easier to validate
+
+**Performance**: No performance impact - the conditional checks add negligible overhead, and the code is now more efficient by avoiding unnecessary renders for radius results.
+
+**Lessons Applied**: This experience reinforced the importance of:
+- Writing comprehensive prop validation
+- Testing edge cases when adding new features
+- Documenting data structure contracts between components
+- Considering TypeScript for complex data flows
 
 ---
 
