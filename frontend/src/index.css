@@ -502,7 +502,10 @@ body {
 }
 
 .popup-btn {
-  background:65rem 1.2rem;
+  padding: 0.65rem 1.2rem;
+  background: var(--primary-color);
+  color: white;
+  border: none;
   border-radius: 6px;
   cursor: pointer;
   font-size: 0.9rem;
@@ -516,6 +519,19 @@ body {
   background: var(--primary-hover);
   transform: translateY(-2px);
   box-shadow: var(--shadow);
+}
+
+.popup-btn.calc-btn {
+  /* Inherits default blue background from .popup-btn */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding-right: 1.5rem; /* Extra space to right */
+}
+
+.popup-btn.calc-btn:hover {
+  /* Inherits default hover behavior */
 }
 
 /* Responsive Design */

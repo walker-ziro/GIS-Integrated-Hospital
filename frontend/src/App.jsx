@@ -310,15 +310,21 @@ function App() {
               </div>
               <p style={{ fontSize: '0.9rem', marginBottom: '0.75rem', fontWeight: '500' }}>What would you like to do?</p>
               <button
-                className="popup-btn"
+                className="popup-btn calc-btn"
                 onClick={() => setWaitingForHospital(true)}
                 style={{ 
                   width: '100%', 
                   marginBottom: '0.5rem',
-                  background: waitingForHospital ? 'var(--secondary-color)' : undefined
+                  background: waitingForHospital ? 'var(--secondary-color)' : undefined,
+                  color: waitingForHospital ? 'white' : undefined
                 }}
               >
-                {waitingForHospital ? '👆 Now click a hospital on the map' : '🏥 Calculate Distance to Hospital'}
+                {waitingForHospital ? '👆 Now click a hospital on the map' : (
+                  <>
+                    <span style={{ marginRight: '0.5rem' }}>🏥</span>
+                    Calculate Distance to Hospital
+                  </>
+                )}
               </button>
               {waitingForHospital && (
                 <p style={{ fontSize: '0.8rem', color: 'var(--secondary-color)', marginTop: '0.5rem', fontStyle: 'italic', textAlign: 'center', fontWeight: '500' }}>

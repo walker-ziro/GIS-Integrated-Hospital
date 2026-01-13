@@ -235,7 +235,9 @@ function ManagementPanel({ hospitals, ambulances, onRefresh }) {
             <div key={a.id} className="management-item">
               <div className="item-info">
                 <strong>{a.unit_number}</strong>
-                <small className={`status-${a.status}`}>{a.status}</small>
+                <span className={`status-badge status-${a.status}`} style={{alignSelf: 'flex-start', marginTop: '0.25rem'}}>
+                  {a.status}
+                </span>
               </div>
               <div className="item-actions">
                 <button onClick={() => startEdit(a)} className="edit-btn">✏️</button>
