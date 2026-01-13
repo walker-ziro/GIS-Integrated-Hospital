@@ -152,8 +152,13 @@ export function useProximity() {
         // Ensure backend supports this endpoint or similar logic
         const response = await proximityApi.findAmbulancesInRadius(hospitalId, radiusMeters, options.status);
         
-        // Transform array response into the object structure ProximityPanel expects
-        const ambulances = Array.isArray(response.data.data) ? response.data.data : [];
+        // specific structure returned by backend
+        let ambulances = [];
+        if (Array.isArray(response.data.data)) {
+             ambulances = response.data.data;
+        } else if (response.data.data && Array.isArray(response.data.data.ambulances)) {
+             ambulances = response.data.data.ambulances;
+        }
         
         setProximityResult({
             ambulances: ambulances,

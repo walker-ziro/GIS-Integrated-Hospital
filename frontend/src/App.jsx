@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react';
+import { Helmet } from 'react-helmet-async';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import HospitalMap from './components/HospitalMap';
@@ -23,6 +24,7 @@ function App() {
   const [showRadius, setShowRadius] = useState(false);
   const [radiusMeters, setRadiusMeters] = useState(5000);
   const [waitingForHospital, setWaitingForHospital] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   // Data hooks
   const { hospitals, loading: hospitalsLoading, refetch: refetchHospitals } = useHospitals();
@@ -191,12 +193,22 @@ function App() {
 
   return (
     <>
+      <Helmet>
+        <title>GIS Integrated Hospital System - Smart Response</title>
+        <meta name="description" content="Real-time emergency response dashboard for managing hospital capacity and ambulance dispatch." />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta property="og:title" content="GIS Integrated Hospital System" />
+        <meta property="og:description" content="Coordinate emergency responses with real-time geospatial data." />
+        <meta property="og:type" content="website" />
+      </Helmet>
+
       <Header
         isConnected={isConnected}
         onSimulateMovement={handleSimulateMovement}
         simulatingMovement={simulatingMovement}
         onRefreshData={handleRefreshData}
         onOpenAnalytics={() => setShowAnalytics(true)}
+        onToggleSidebar={() => setIsSidebarOpen(true)}
       />
       
       <main className="main-content">
@@ -211,7 +223,17 @@ function App() {
           onDispatchCreated={handleDispatchCreated}
           onRefreshHospitals={refetchHospitals}
           onRefreshAmbulances={refetchAmbulances}
+          isOpen={isSidebarOpen}
+          onClose={() => setIsSidebarOpen(false)}
         />
+
+        {/* Mobile Sidebar Overlay */}
+        {isSidebarOpen && (
+          <div 
+            className="sidebar-overlay"
+            onClick={() => setIsSidebarOpen(false)}
+          />
+        )}
         
         <div className="map-container">
           {/* Radius Controls */}

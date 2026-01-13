@@ -4,12 +4,18 @@ function Header({
   simulatingMovement,
   onRefreshData,
   onOpenAnalytics,
+  onToggleSidebar, // Add prop
 }) {
   return (
     <header className="header">
-      <h1>
-        🏥 GIS Hospital Dashboard
-      </h1>
+      <div className="header-left" style={{ display: 'flex', alignItems: 'center' }}>
+        <button className="hamburger-btn" onClick={onToggleSidebar} aria-label="Toggle Sidebar">
+          ☰
+        </button>
+        <h1>
+          🏥 GIS Hospital Dashboard
+        </h1>
+      </div>
       
       <div className="header-controls">
         <button

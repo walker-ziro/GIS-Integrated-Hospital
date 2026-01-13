@@ -50,21 +50,30 @@ function MapController({ center, selectedHospital, selectedAmbulance, proximityR
   const lastCenteredAmbulance = useRef(null);
 
   useEffect(() => {
-    if (proximityResult) {
+    if (proximityResult && proximityResult.type !== 'radius' && proximityResult.hospital && proximityResult.nearestAmbulance) {
       // Create bounds that include both hospital and ambulance
-      const bounds = L.latLngBounds([
-        [
-          proximityResult.hospital.coordinates.latitude,
-          proximityResult.hospital.coordinates.longitude,
-        ],
-        [
-          proximityResult.nearestAmbulance.coordinates.latitude,
-          proximityResult.nearestAmbulance.coordinates.longitude,
-        ],
-      ]);
-      map.fitBounds(bounds, { padding: [50, 50] });
-      lastCenteredHospital.current = null;
-      lastCenteredAmbulance.current = null;
+      try {
+        const bounds = L.latLngBounds([
+          [
+            proximityResult.hospital.coordinates.latitude,
+            proximityResult.hospital.coordinates.longitude,
+          ],
+          [
+            proximityResult.nearestAmbulance.coordinates.latitude,
+            proximityResult.nearestAmbulance.coordinates.longitude,
+          ],
+        ]);
+        map.fitBounds(bounds, { padding: [50, 50] });
+        lastCenteredHospital.current = null;
+        lastCenteredAmbulance.current = null;
+      } catch (e) {
+        console.warn("Could not fit bounds for proximity result", e);
+      }
+    } else if (proximityResult && proximityResult.type === 'radius' && selectedHospital) {
+        // For radius, maybe just center on hospital with zoom appropriate for radius
+        // Or if we have ambulances, fit bounds to them
+        map.setView([selectedHospital.latitude, selectedHospital.longitude], 13);
+        lastCenteredHospital.current = null;
     } else if (selectedHospital && lastCenteredHospital.current !== selectedHospital.id) {
       map.setView([selectedHospital.latitude, selectedHospital.longitude], 15);
       lastCenteredHospital.current = selectedHospital.id;
@@ -109,7 +118,7 @@ function HospitalMap({
 
   // Create polyline coordinates if we have a proximity result
   const polylinePositions = useMemo(() => {
-    if (!proximityResult) return null;
+    if (!proximityResult || proximityResult.type === 'radius' || !proximityResult.hospital || !proximityResult.nearestAmbulance) return null;
     return [
       [
         proximityResult.hospital.coordinates.latitude,
@@ -144,10 +153,10 @@ function HospitalMap({
       />
 
       {/* Radius Circle */}
-      {showRadius && selectedHospital && (
+      {(selectedHospital && ((showRadius) || (proximityResult && proximityResult.type === 'radius'))) && (
         <Circle
           center={[parseFloat(selectedHospital.latitude), parseFloat(selectedHospital.longitude)]}
-          radius={radiusMeters}
+          radius={proximityResult && proximityResult.type === 'radius' ? proximityResult.radiusMeters : radiusMeters}
           pathOptions={{
             color: '#3498db',
             fillColor: '#3498db',

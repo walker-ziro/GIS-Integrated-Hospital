@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { dispatchApi, metricsApi, proximityApi } from '../services/api';
 
 function AnalyticsModal({ onClose }) {
@@ -73,6 +74,10 @@ function AnalyticsModal({ onClose }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
+      <Helmet>
+        <title>Analytics Dashboard - GIS Hospital</title>
+        <meta name="description" content="View system health, dispatch statistics, and network performance metrics." />
+      </Helmet>
       <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: '900px', maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
         <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom: '1rem'}}>
           <h2 style={{margin:0}}>📊 Analytics Dashboard</h2>

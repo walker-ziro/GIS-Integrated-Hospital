@@ -14,7 +14,9 @@ function Sidebar({
   nearestAmbulance,
   onDispatchCreated,
   onRefreshHospitals,
-  onRefreshAmbulances
+  onRefreshAmbulances,
+  isOpen, // Add prop
+  onClose // Add prop
 }) {
   const [activeTab, setActiveTab] = useState('list');
   const [filters, setFilters] = useState({
@@ -47,7 +49,8 @@ function Sidebar({
   });
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
+      <button className="sidebar-close-btn" onClick={onClose} aria-label="Close Sidebar">×</button>
       {/* Tabs */}
       <div className="tabs">
         <button
