@@ -101,7 +101,7 @@ const cacheOperations = {
     }
   },
 
-  // Invalidate all proximity caches (e.g., when ambulance moves)
+  // Invalidate all proximity caches
   async invalidateAllProximity() {
     if (!isConnected) return false;
     

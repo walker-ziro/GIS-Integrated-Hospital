@@ -64,7 +64,10 @@ export function useAmbulances() {
     };
 
     const handleAmbulanceCreated = (ambulance) => {
-      setAmbulances(prev => [...prev, ambulance]);
+      setAmbulances(prev => {
+        if (prev.some(a => String(a.id) === String(ambulance.id))) return prev;
+        return [...prev, ambulance];
+      });
     };
 
     const handleAmbulanceDeleted = ({ id }) => {

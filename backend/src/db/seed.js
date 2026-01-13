@@ -1,7 +1,7 @@
 const db = require('./index');
 require('dotenv').config();
 
-// Mock hospital data - 10 hospitals in New York City area
+// Mock hospital data
 const hospitals = [
   {
     name: 'NewYork-Presbyterian Hospital',
@@ -109,7 +109,7 @@ const hospitals = [
   }
 ];
 
-// Mock ambulance data - 5 ambulances
+// Mock ambulance data
 const ambulances = [
   {
     unit_number: 'AMB-001',

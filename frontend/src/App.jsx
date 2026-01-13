@@ -196,6 +196,8 @@ function App() {
           onAmbulanceSelect={handleAmbulanceClick}
           nearestAmbulance={nearestAmbulance}
           onDispatchCreated={handleDispatchCreated}
+          onRefreshHospitals={refetchHospitals}
+          onRefreshAmbulances={refetchAmbulances}
         />
         
         <div className="map-container">

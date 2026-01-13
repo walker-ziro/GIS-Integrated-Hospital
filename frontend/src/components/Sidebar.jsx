@@ -2,6 +2,7 @@ import { useState } from 'react';
 import FilterPanel from './FilterPanel';
 import ExportPanel from './ExportPanel';
 import DispatchPanel from './DispatchPanel';
+import ManagementPanel from './ManagementPanel';
 
 function Sidebar({
   hospitals,
@@ -12,6 +13,8 @@ function Sidebar({
   onAmbulanceSelect,
   nearestAmbulance,
   onDispatchCreated,
+  onRefreshHospitals,
+  onRefreshAmbulances
 }) {
   const [activeTab, setActiveTab] = useState('list');
   const [filters, setFilters] = useState({
@@ -70,6 +73,12 @@ function Sidebar({
           onClick={() => setActiveTab('export')}
         >
           📥 Export
+        </button>
+        <button
+          className={`tab ${activeTab === 'manage' ? 'active' : ''}`}
+          onClick={() => setActiveTab('manage')}
+        >
+          ⚙️ Manage
         </button>
       </div>
 
@@ -168,6 +177,17 @@ function Sidebar({
           <ExportPanel
             hospitals={hospitals}
             ambulances={ambulances}
+          />
+        )}
+
+        {activeTab === 'manage' && (
+          <ManagementPanel
+            hospitals={hospitals}
+            ambulances={ambulances}
+            onRefresh={() => {
+              if (onRefreshHospitals) onRefreshHospitals();
+              if (onRefreshAmbulances) onRefreshAmbulances();
+            }}
           />
         )}
       </div>
