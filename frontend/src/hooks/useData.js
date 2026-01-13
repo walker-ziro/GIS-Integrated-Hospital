@@ -16,7 +16,9 @@ export function useHospitals() {
       setError(null);
     } catch (err) {
       setError(err.message || 'Failed to fetch hospitals');
-      console.error('Error fetching hospitals:', err);
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Error fetching hospitals:', err);
+      }
     } finally {
       setLoading(false);
     }

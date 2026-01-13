@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   MapContainer,
   TileLayer,
@@ -6,6 +6,7 @@ import {
   Polyline,
   Circle,
   useMap,
+  Popup,
 } from 'react-leaflet';
 import L from 'leaflet';
 
@@ -67,7 +68,9 @@ function MapController({ center, selectedHospital, selectedAmbulance, proximityR
         lastCenteredHospital.current = null;
         lastCenteredAmbulance.current = null;
       } catch (e) {
-        console.warn("Could not fit bounds for proximity result", e);
+        if (process.env.NODE_ENV === 'development') {
+          console.warn("Could not fit bounds for proximity result", e);
+        }
       }
     } else if (proximityResult && proximityResult.type === 'radius' && selectedHospital) {
         // For radius, maybe just center on hospital with zoom appropriate for radius
@@ -100,6 +103,7 @@ function HospitalMap({
   proximityResult,
   showRadius = false,
   radiusMeters = 5000,
+  onAmbulanceStatusChange,
 }) {
   // NYC center coordinates
   const defaultCenter = [40.7580, -73.9855];
@@ -210,7 +214,44 @@ function HospitalMap({
             eventHandlers={{
               click: () => onAmbulanceClick && onAmbulanceClick(ambulance),
             }}
-          />
+          >
+            {onAmbulanceStatusChange && (
+              <Popup>
+                <div style={{ minWidth: '150px' }}>
+                  <h4 style={{ marginBottom: '0.5rem' }}>🚑 {ambulance.unit_number}</h4>
+                  <p style={{ fontSize: '0.85rem', marginBottom: '0.75rem' }}>
+                    Current: <strong>{ambulance.status}</strong>
+                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                    <button 
+                      className="popup-btn" 
+                      style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', background: '#27ae60' }}
+                      onClick={() => onAmbulanceStatusChange(ambulance.id, 'available')}
+                      disabled={ambulance.status === 'available'}
+                    >
+                      Set Available
+                    </button>
+                    <button 
+                      className="popup-btn" 
+                      style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', background: '#f39c12' }}
+                      onClick={() => onAmbulanceStatusChange(ambulance.id, 'en-route')}
+                      disabled={ambulance.status === 'en-route'}
+                    >
+                      Set En-Route
+                    </button>
+                    <button 
+                      className="popup-btn" 
+                      style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', background: '#e74c3c' }}
+                      onClick={() => onAmbulanceStatusChange(ambulance.id, 'busy')}
+                      disabled={ambulance.status === 'busy'}
+                    >
+                      Set Busy
+                    </button>
+                  </div>
+                </div>
+              </Popup>
+            )}
+          </Marker>
         );
       })}
 

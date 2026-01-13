@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 
 function Toast({ message, type = 'info', onClose, duration = 4000 }) {
   useEffect(() => {
+    if (duration === 0) return; // Don't auto-dismiss if duration is 0
+    
     const timer = setTimeout(() => {
       onClose();
     }, duration);
@@ -20,7 +22,7 @@ function Toast({ message, type = 'info', onClose, duration = 4000 }) {
     <div className={`toast toast-${type}`}>
       <span className="toast-icon">{icons[type]}</span>
       <span className="toast-message">{message}</span>
-      <button className="toast-close" onClick={onClose}>×</button>
+      {duration > 0 && <button className="toast-close" onClick={onClose}>×</button>}
     </div>
   );
 }

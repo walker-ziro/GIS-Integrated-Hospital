@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNotification } from '../contexts/NotificationContext';
 import { hospitalApi, ambulanceApi } from '../services/api';
+import ConfirmModal from './ConfirmModal';
 
 function ManagementPanel({ hospitals, ambulances, onRefresh }) {
   const notify = useNotification();
@@ -10,6 +11,7 @@ function ManagementPanel({ hospitals, ambulances, onRefresh }) {
   const [formData, setFormData] = useState({});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [deleteConfirm, setDeleteConfirm] = useState(null);
 
   const resetForm = () => {
     setEditingItem(null);
@@ -26,10 +28,59 @@ function ManagementPanel({ hospitals, ambulances, onRefresh }) {
     }));
   };
 
+  const validateForm = () => {
+    if (activeTab === 'hospitals') {
+      if (!formData.name || !formData.name.trim()) {
+        setError('Hospital name is required');
+        return false;
+      }
+      const lat = parseFloat(formData.latitude);
+      const lng = parseFloat(formData.longitude);
+      if (isNaN(lat) || lat < -90 || lat > 90) {
+        setError('Latitude must be between -90 and 90');
+        return false;
+      }
+      if (isNaN(lng) || lng < -180 || lng > 180) {
+        setError('Longitude must be between -180 and 180');
+        return false;
+      }
+      const capacity = parseInt(formData.capacity);
+      if (isNaN(capacity) || capacity < 0) {
+        setError('Capacity must be a positive number');
+        return false;
+      }
+    } else {
+      if (!formData.unit_number || !formData.unit_number.trim()) {
+        setError('Unit number is required');
+        return false;
+      }
+      const lat = parseFloat(formData.latitude);
+      const lng = parseFloat(formData.longitude);
+      if (isNaN(lat) || lat < -90 || lat > 90) {
+        setError('Latitude must be between -90 and 90');
+        return false;
+      }
+      if (isNaN(lng) || lng < -180 || lng > 180) {
+        setError('Longitude must be between -180 and 180');
+        return false;
+      }
+      if (!formData.status) {
+        setError('Status is required');
+        return false;
+      }
+    }
+    return true;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
+
+    if (!validateForm()) {
+      return;
+    }
+
+    setLoading(true);
 
     try {
       if (activeTab === 'hospitals') {
@@ -58,18 +109,7 @@ function ManagementPanel({ hospitals, ambulances, onRefresh }) {
         if (isCreating) {
           await ambulanceApi.create(data);
         } else {
-          // For ambulances, we might need separate calls for status/position depending on API
-          // But looking at previous code, updateStatus and updatePosition exist.
-          // Let's assume for general update we might need to handle differently or the API supports it.
-          // Wait, ambulanceApi only has updatePosition and updateStatus, not a general update.
-          // Let's handle them sequentially if needed.
-          if (formData.status !== editingItem.status) {
-            await ambulanceApi.updateStatus(editingItem.id, formData.status);
-          }
-          if (parseFloat(formData.latitude) !== parseFloat(editingItem.latitude) || 
-              parseFloat(formData.longitude) !== parseFloat(editingItem.longitude)) {
-            await ambulanceApi.updatePosition(editingItem.id, parseFloat(formData.longitude), parseFloat(formData.latitude));
-          }
+          await ambulanceApi.update(editingItem.id, data);
         }
       }
       
@@ -89,21 +129,27 @@ function ManagementPanel({ hospitals, ambulances, onRefresh }) {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this item?')) return;
+    setDeleteConfirm(id);
+  };
+
+  const confirmDelete = async () => {
+    const id = deleteConfirm;
+    setDeleteConfirm(null);
     
+    const itemType = activeTab === 'hospitals' ? 'hospital' : 'ambulance';
+    const toastId = notify.loading(`Deleting ${itemType}...`);
     setLoading(true);
+    
     try {
       if (activeTab === 'hospitals') {
         await hospitalApi.delete(id);
-        notify.success('Hospital deleted successfully');
       } else {
         await ambulanceApi.delete(id);
-        notify.success('Ambulance deleted successfully');
       }
+      notify.update(toastId, `${itemType.charAt(0).toUpperCase() + itemType.slice(1)} deleted successfully`, 'success');
       if (onRefresh) onRefresh();
     } catch (err) {
-      console.error(err);
-      notify.error('Failed to delete: ' + (err.message || 'Unknown error'));
+      notify.update(toastId, `Failed to delete: ${err.message || 'Unknown error'}`, 'error');
     } finally {
       setLoading(false);
     }
@@ -256,6 +302,17 @@ function ManagementPanel({ hospitals, ambulances, onRefresh }) {
           ))
         )}
       </div>
+
+      <ConfirmModal
+        isOpen={deleteConfirm !== null}
+        title="Confirm Delete"
+        message={`Are you sure you want to delete this ${activeTab === 'hospitals' ? 'hospital' : 'ambulance'}? This action cannot be undone.`}
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleteConfirm(null)}
+        confirmText="Delete"
+        cancelText="Cancel"
+        danger={true}
+      />
     </div>
   );
 }

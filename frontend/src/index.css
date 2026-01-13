@@ -266,14 +266,6 @@ body {
   color: var(--text-color);
 }
 
-[data-theme="dark"] .proximity-item {
-  background: var(--dark-color);
-}
-
-[data-theme="dark"] .proximity-item label {
-  color: #95a5a6;
-}
-
 .proximity-distance {
   grid-column: 1 / -1;
   text-align: center;
@@ -337,10 +329,6 @@ body {
   margin: 0.5rem;
   border-radius: 5px;
   font-size: 0.85rem;
-}
-[data-theme="dark"] .cache-stats {
-  background: var(--dark-color);
-  color: var(--text-color);
 }
 .cache-stats-row {
   display: flex;
@@ -478,27 +466,6 @@ body {
   font-size: 0.85rem;
   color: #7f8c8d;
   margin-bottom: 0.25rem;
-}
-
-[data-theme="dark"] .leaflet-popup-content-wrapper {
-  background: var(--card-bg);
-  color: var(--text-color);
-}
-
-[data-theme="dark"] .popup-content h4 {
-  color: var(--text-color);
-}
-
-[data-theme="dark"] .popup-content p {
-  color: #95a5a6;
-}
-
-[data-theme="dark"] .leaflet-popup-tip {
-  background: var(--card-bg);
-}
-
-[data-theme="dark"] .leaflet-container {
-  background: var(--dark-color);
 }
 
 .popup-btn {
@@ -900,13 +867,6 @@ body {
   background: var(--bg-color);
   color: var(--text-color);
   font-size: 0.9rem;
-}
-
-[data-theme="dark"] .filter-group input,
-[data-theme="dark"] .filter-group select {
-  background: var(--dark-color);
-  border-color: var(--border-color);
-  color: var(--text-color);
 }
 
 .filter-group input[type="range"] {
@@ -1759,5 +1719,64 @@ body {
     min-width: unset;
     max-width: unset;
     width: 100%;
+  }
+}
+
+/* Confirm Modal Styles */
+.confirm-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: white;
+  border-radius: 12px;
+  padding: 2rem;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+  z-index: 10001;
+  min-width: 400px;
+  max-width: 90vw;
+}
+
+.confirm-modal h3 {
+  margin: 0 0 1rem 0;
+  color: var(--text-color);
+  font-size: 1.25rem;
+}
+
+.confirm-modal p {
+  margin: 0 0 1.5rem 0;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.confirm-modal-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+}
+
+.popup-btn-primary {
+  background: var(--primary-color);
+  color: white;
+}
+
+.popup-btn-primary:hover {
+  background: var(--primary-hover);
+}
+
+.popup-btn-danger {
+  background: var(--danger-color);
+  color: white;
+}
+
+.popup-btn-danger:hover {
+  background: #c0392b;
+}
+
+@media (max-width: 768px) {
+  .confirm-modal {
+    min-width: unset;
+    width: 90vw;
+    padding: 1.5rem;
   }
 } 

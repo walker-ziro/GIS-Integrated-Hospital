@@ -6,6 +6,8 @@ class SocketService {
   constructor() {
     this.socket = null;
     this.listeners = new Map();
+    this.reconnectAttempts = 0;
+    this.maxReconnectAttempts = 10;
   }
 
   connect() {
@@ -16,20 +18,52 @@ class SocketService {
     this.socket = io(SOCKET_URL, {
       transports: ['websocket', 'polling'],
       reconnection: true,
-      reconnectionAttempts: 5,
+      reconnectionAttempts: this.maxReconnectAttempts,
       reconnectionDelay: 1000,
+      reconnectionDelayMax: 5000,
     });
 
     this.socket.on('connect', () => {
-      console.log('WebSocket connected:', this.socket.id);
+      this.reconnectAttempts = 0;
+      if (process.env.NODE_ENV === 'development') {
+        console.log('WebSocket connected:', this.socket.id);
+      }
     });
 
     this.socket.on('disconnect', (reason) => {
-      console.log('WebSocket disconnected:', reason);
+      if (process.env.NODE_ENV === 'development') {
+        console.log('WebSocket disconnected:', reason);
+      }
+      // Attempt manual reconnection if not auto-reconnecting
+      if (reason === 'io server disconnect') {
+        this.socket.connect();
+      }
+    });
+
+    this.socket.on('reconnect_attempt', (attemptNumber) => {
+      this.reconnectAttempts = attemptNumber;
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`WebSocket reconnection attempt ${attemptNumber}/${this.maxReconnectAttempts}`);
+      }
+    });
+
+    this.socket.on('reconnect', (attemptNumber) => {
+      this.reconnectAttempts = 0;
+      if (process.env.NODE_ENV === 'development') {
+        console.log(`WebSocket reconnected after ${attemptNumber} attempts`);
+      }
+    });
+
+    this.socket.on('reconnect_failed', () => {
+      if (process.env.NODE_ENV === 'development') {
+        console.error('WebSocket reconnection failed after max attempts');
+      }
     });
 
     this.socket.on('connect_error', (error) => {
-      console.error('WebSocket connection error:', error);
+      if (process.env.NODE_ENV === 'development') {
+        console.error('WebSocket connection error:', error);
+      }
     });
 
     return this.socket;
@@ -71,7 +105,9 @@ class SocketService {
     if (this.socket?.connected) {
       this.socket.emit(event, data);
     } else {
-      console.warn('Socket not connected, cannot emit:', event);
+      if (process.env.NODE_ENV === 'development') {
+        console.warn('Socket not connected, cannot emit:', event);
+      }
     }
   }
 

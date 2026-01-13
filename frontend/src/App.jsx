@@ -138,7 +138,6 @@ function App() {
 
   // Handle refresh data
   const handleRefreshData = useCallback(async () => {
-    console.log('Refresh data clicked');
     try {
       await Promise.all([refetchHospitals(), refetchAmbulances()]);
       clearResult();
@@ -150,9 +149,10 @@ function App() {
       setShowAnalytics(false);
       setShowRadius(false);
       setWaitingForHospital(false);
-      console.log('Data refreshed successfully');
     } catch (err) {
-      console.error('Failed to refresh data:', err);
+      if (process.env.NODE_ENV === 'development') {
+        console.error('Failed to refresh data:', err);
+      }
     }
   }, [refetchHospitals, refetchAmbulances, clearResult]);
 
@@ -182,6 +182,29 @@ function App() {
       notify.error('Failed to dispatch ambulance: ' + (error.response?.data?.error || error.message));
     }
   }, [notify, clearResult, refetchAmbulances]);
+
+  // Handle ambulance status change from map
+  const handleAmbulanceStatusChange = useCallback(async (ambulanceId, newStatus) => {
+    const toastId = notify.loading(`Updating ambulance status...`);
+    try {
+      const { ambulanceApi } = await import('./services/api');
+      await ambulanceApi.updateStatus(ambulanceId, newStatus);
+      await refetchAmbulances();
+      
+      // Update selectedAmbulance if it's the one that was changed
+      if (selectedAmbulance && selectedAmbulance.id === ambulanceId) {
+        setSelectedAmbulance(prev => ({
+          ...prev,
+          status: newStatus,
+          last_updated: new Date().toISOString()
+        }));
+      }
+      
+      notify.update(toastId, `Status updated to ${newStatus}`, 'success');
+    } catch (error) {
+      notify.update(toastId, 'Failed to update status: ' + (error.response?.data?.error || error.message), 'error');
+    }
+  }, [notify, refetchAmbulances, selectedAmbulance]);
 
   // Get nearest ambulance object
   const nearestAmbulance = proximityResult?.nearestAmbulance
@@ -382,6 +405,7 @@ function App() {
             proximityResult={proximityResult}
             showRadius={showRadius}
             radiusMeters={radiusMeters}
+            onAmbulanceStatusChange={handleAmbulanceStatusChange}
           />
 
           {(proximityResult || proximityLoading) && !showTopN && (
@@ -404,8 +428,13 @@ function App() {
               radiusMeters={radiusMeters}
               onClose={() => setShowTopN(false)}
               onAmbulanceSelect={(ambulance) => {
-                console.log('Selected ambulance:', ambulance);
+                setSelectedAmbulance(ambulance);
+                setSelectedAmbulanceCoords({
+                  latitude: ambulance.latitude,
+                  longitude: ambulance.longitude
+                });
               }}
+              onDispatch={handleDispatchCreated}
             />
           )}
         </div>

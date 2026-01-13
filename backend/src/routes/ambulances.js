@@ -88,6 +88,60 @@ router.post('/', async (req, res) => {
   }
 });
 
+// PUT /api/ambulances/:id - Update ambulance (unified endpoint)
+router.put('/:id', async (req, res) => {
+  try {
+    const { unit_number, status, longitude, latitude } = req.body;
+    const updates = {};
+    
+    if (unit_number !== undefined) updates.unit_number = unit_number;
+    if (status !== undefined) updates.status = status;
+    if (longitude !== undefined && latitude !== undefined) {
+      updates.longitude = longitude;
+      updates.latitude = latitude;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        success: false,
+        error: 'No fields to update',
+      });
+    }
+
+    const ambulance = await ambulanceService.update(req.params.id, updates);
+
+    if (!ambulance) {
+      return res.status(404).json({
+        success: false,
+        error: 'Ambulance not found',
+      });
+    }
+
+    // Invalidate proximity cache if position changed
+    if (updates.longitude !== undefined || updates.latitude !== undefined) {
+      await proximityService.invalidateCache();
+    }
+
+    // Emit WebSocket event if available
+    if (req.app.get('io')) {
+      req.app.get('io').emit('ambulanceUpdated', ambulance);
+    }
+
+    res.json({
+      success: true,
+      data: ambulance,
+      message: 'Ambulance updated successfully',
+    });
+  } catch (error) {
+    console.error('Error updating ambulance:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to update ambulance',
+      message: error.message,
+    });
+  }
+});
+
 // PUT /api/ambulances/:id/position - Update ambulance position
 router.put('/:id/position', async (req, res) => {
   try {

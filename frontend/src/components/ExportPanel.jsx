@@ -3,22 +3,40 @@ import { useNotification } from '../contexts/NotificationContext';
 function ExportPanel({ hospitals, ambulances }) {
   const notify = useNotification();
   
-  const exportToCSV = (data, filename) => {
+  const exportToCSV = (data, filename, isGeoData = false) => {
     if (!data || data.length === 0) {
       notify.warning('No data to export');
       return;
     }
 
-    // Get all keys from first object
-    const headers = Object.keys(data[0]);
+    let csvData = data;
+    let headers;
+
+    // Transform geographic data to flat structure
+    if (isGeoData && data.length > 0) {
+      csvData = data.map(item => {
+        const flat = { ...item };
+        // Ensure latitude and longitude are at top level
+        if (flat.latitude !== undefined && flat.longitude !== undefined) {
+          // Already flat, keep as is
+        }
+        return flat;
+      });
+    }
+
+    headers = Object.keys(csvData[0]);
     
     // Create CSV content
     const csvContent = [
       headers.join(','),
-      ...data.map(row =>
+      ...csvData.map(row =>
         headers.map(header => {
           const value = row[header];
-          // Escape commas and quotes
+          // Handle null/undefined
+          if (value === null || value === undefined) {
+            return '';
+          }
+          // Escape commas and quotes for strings
           if (typeof value === 'string' && (value.includes(',') || value.includes('"'))) {
             return `"${value.replace(/"/g, '""')}"`;
           }
@@ -44,11 +62,11 @@ function ExportPanel({ hospitals, ambulances }) {
   };
 
   const exportHospitals = () => {
-    exportToCSV(hospitals, 'hospitals');
+    exportToCSV(hospitals, 'hospitals', true);
   };
 
   const exportAmbulances = () => {
-    exportToCSV(ambulances, 'ambulances');
+    exportToCSV(ambulances, 'ambulances', true);
   };
 
   const exportAll = () => {

@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
+import { useNotification } from '../contexts/NotificationContext';
 import { proximityApi } from '../services/api';
 
-function TopNPanel({ hospitalId, hospitalName, radiusMeters, onClose, onAmbulanceSelect }) {
+function TopNPanel({ hospitalId, hospitalName, radiusMeters, onClose, onAmbulanceSelect, onDispatch }) {
+  const notify = useNotification();
   const [limit, setLimit] = useState(3);
   const [status, setStatus] = useState('');
   const [ambulances, setAmbulances] = useState([]);
@@ -22,10 +24,20 @@ function TopNPanel({ hospitalId, hospitalName, radiusMeters, onClose, onAmbulanc
       );
       setAmbulances(response.data.data.ambulances);
     } catch (err) {
-      console.error('Error fetching top N ambulances:', err);
       setError(err.response?.data?.error || err.message);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleDispatch = (ambulance, e) => {
+    e.stopPropagation();
+    if (ambulance.status !== 'available') {
+      notify.warning('Only available ambulances can be dispatched');
+      return;
+    }
+    if (onDispatch) {
+      onDispatch(hospitalId, ambulance.id);
     }
   };
 
@@ -98,8 +110,9 @@ function TopNPanel({ hospitalId, hospitalName, radiusMeters, onClose, onAmbulanc
               key={ambulance.id}
               className="ambulance-list-item"
               onClick={() => onAmbulanceSelect && onAmbulanceSelect(ambulance)}
+              style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
             >
-              <div>
+              <div style={{ flex: 1 }}>
                 <div style={{ fontWeight: 'bold', marginBottom: '0.25rem' }}>
                   #{index + 1}: {ambulance.unitNumber}
                 </div>
@@ -107,9 +120,26 @@ function TopNPanel({ hospitalId, hospitalName, radiusMeters, onClose, onAmbulanc
                   {ambulance.distance.kilometers} km ({ambulance.distance.miles} mi)
                 </div>
               </div>
-              <span className={`status-badge status-${ambulance.status}`}>
-                {ambulance.status}
-              </span>
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <span className={`status-badge status-${ambulance.status}`}>
+                  {ambulance.status}
+                </span>
+                {onDispatch && (
+                  <button
+                    className="popup-btn"
+                    onClick={(e) => handleDispatch(ambulance, e)}
+                    disabled={ambulance.status !== 'available'}
+                    style={{
+                      padding: '0.4rem 0.8rem',
+                      fontSize: '0.85rem',
+                      background: ambulance.status === 'available' ? 'var(--secondary-color)' : '#95a5a6',
+                      cursor: ambulance.status === 'available' ? 'pointer' : 'not-allowed'
+                    }}
+                  >
+                    🚑 Dispatch
+                  </button>
+                )}
+              </div>
             </div>
           ))}
         </div>

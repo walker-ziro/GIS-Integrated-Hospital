@@ -9,8 +9,16 @@ function AnalyticsModal({ onClose }) {
   const [endpointData, setEndpointData] = useState(null);
   const [proximityMatrix, setProximityMatrix] = useState([]);
   const [cacheStats, setCacheStats] = useState(null);
-  const [timeRange, setTimeRange] = useState(24);
+  const [timeRange, setTimeRange] = useState(() => {
+    const saved = localStorage.getItem('analyticsTimeRange');
+    return saved ? parseInt(saved) : 24;
+  });
   const [loading, setLoading] = useState(true);
+
+  // Persist time range to localStorage
+  useEffect(() => {
+    localStorage.setItem('analyticsTimeRange', timeRange.toString());
+  }, [timeRange]);
 
   useEffect(() => {
     fetchData();

@@ -23,6 +23,7 @@ export const ambulanceApi = {
   getAll: () => api.get('/ambulances'),
   getById: (id) => api.get(`/ambulances/${id}`),
   create: (data) => api.post('/ambulances', data),
+  update: (id, data) => api.put(`/ambulances/${id}`, data),
   updatePosition: (id, longitude, latitude) =>
     api.put(`/ambulances/${id}/position`, { longitude, latitude }),
   updateStatus: (id, status) =>

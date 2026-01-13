@@ -167,6 +167,11 @@ function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }
               <p>🚑 {dispatch.ambulance_unit}</p>
               <p>📍 Distance: {dispatch.distance.kilometers} km</p>
               <p>🕐 Dispatched: {new Date(dispatch.dispatch_time).toLocaleTimeString()}</p>
+              {dispatch.notes && (
+                <p style={{ fontSize: '0.85rem', color: '#7f8c8d', fontStyle: 'italic' }}>
+                  📝 {dispatch.notes}
+                </p>
+              )}
               
               <div className="dispatch-actions">
                 <button
@@ -212,6 +217,11 @@ function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }
                       <p>🕐 {new Date(dispatch.dispatch_time).toLocaleString()}</p>
                       {dispatch.end_time && (
                         <p>⏱ Duration: {Math.round((new Date(dispatch.end_time) - new Date(dispatch.dispatch_time)) / 1000 / 60)} min</p>
+                      )}
+                      {dispatch.notes && (
+                        <p style={{ fontStyle: 'italic', color: '#95a5a6' }}>
+                          📝 {dispatch.notes}
+                        </p>
                       )}
                     </div>
                  </div>

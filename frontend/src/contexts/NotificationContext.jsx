@@ -9,10 +9,15 @@ export function NotificationProvider({ children }) {
   const addNotification = useCallback((message, type = 'info', duration = 4000) => {
     const id = Date.now() + Math.random();
     setNotifications(prev => [...prev, { id, message, type, duration }]);
+    return id;
   }, []);
 
   const removeNotification = useCallback((id) => {
     setNotifications(prev => prev.filter(n => n.id !== id));
+  }, []);
+
+  const updateNotification = useCallback((id, updates) => {
+    setNotifications(prev => prev.map(n => n.id === id ? { ...n, ...updates } : n));
   }, []);
 
   const notify = {
@@ -20,6 +25,9 @@ export function NotificationProvider({ children }) {
     error: (message, duration) => addNotification(message, 'error', duration),
     warning: (message, duration) => addNotification(message, 'warning', duration),
     info: (message, duration) => addNotification(message, 'info', duration),
+    loading: (message) => addNotification(message, 'info', 0), // 0 duration = no auto-dismiss
+    dismiss: (id) => removeNotification(id),
+    update: (id, message, type) => updateNotification(id, { message, type, duration: 4000 }),
   };
 
   return (

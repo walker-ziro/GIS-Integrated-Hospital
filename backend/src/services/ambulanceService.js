@@ -79,6 +79,52 @@ const ambulanceService = {
     return result.rows[0] || null;
   },
 
+  // Update ambulance (unified method)
+  async update(id, updates) {
+    const fields = [];
+    const values = [id];
+    let paramCount = 1;
+
+    if (updates.unit_number !== undefined) {
+      paramCount++;
+      fields.push(`unit_number = $${paramCount}`);
+      values.push(updates.unit_number);
+    }
+
+    if (updates.status !== undefined) {
+      paramCount++;
+      fields.push(`status = $${paramCount}`);
+      values.push(updates.status);
+    }
+
+    if (updates.longitude !== undefined && updates.latitude !== undefined) {
+      paramCount++;
+      fields.push(`location = ST_SetSRID(ST_MakePoint($${paramCount}, $${paramCount + 1}), 4326)::geography`);
+      values.push(updates.longitude);
+      paramCount++;
+      values.push(updates.latitude);
+    }
+
+    if (fields.length === 0) {
+      return null;
+    }
+
+    const result = await db.query(`
+      UPDATE ambulances
+      SET ${fields.join(', ')}
+      WHERE id = $1
+      RETURNING 
+        id,
+        unit_number,
+        status,
+        ST_X(location::geometry) as longitude,
+        ST_Y(location::geometry) as latitude,
+        last_updated,
+        created_at
+    `, values);
+    return result.rows[0] || null;
+  },
+
   // Update ambulance position (simulates movement)
   async updatePosition(id, longitude, latitude) {
     const result = await db.query(`
