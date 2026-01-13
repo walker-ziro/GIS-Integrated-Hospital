@@ -2,9 +2,12 @@ import { useState, useEffect } from 'react';
 import { dispatchApi } from '../services/api';
 
 function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }) {
+  const [activeTab, setActiveTab] = useState('active');
   const [dispatching, setDispatching] = useState(false);
   const [activeDispatches, setActiveDispatches] = useState([]);
+  const [historyDispatches, setHistoryDispatches] = useState([]);
   const [stats, setStats] = useState(null);
+  const [loadingHistory, setLoadingHistory] = useState(false);
 
   useEffect(() => {
     fetchActiveDispatches();
@@ -16,12 +19,32 @@ function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }
     return () => clearInterval(interval);
   }, []);
 
+  useEffect(() => {
+    if (activeTab === 'history') {
+      fetchHistoryDispatches();
+    }
+  }, [activeTab]);
+
   const fetchActiveDispatches = async () => {
     try {
       const response = await dispatchApi.getActive();
       setActiveDispatches(response.data.data);
     } catch (error) {
       console.error('Error fetching dispatches:', error);
+    }
+  };
+
+  const fetchHistoryDispatches = async () => {
+    setLoadingHistory(true);
+    try {
+      const response = await dispatchApi.getAll();
+      // Filter out active ones to show only history (completed/cancelled)
+      const history = response.data.data.filter(d => ['completed', 'cancelled'].includes(d.status));
+      setHistoryDispatches(history);
+    } catch (error) {
+      console.error('Error fetching history:', error);
+    } finally {
+      setLoadingHistory(false);
     }
   };
 
@@ -58,6 +81,7 @@ function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }
       await dispatchApi.complete(dispatchId);
       await fetchActiveDispatches();
       await fetchStats();
+      if (activeTab === 'history') fetchHistoryDispatches();
     } catch (error) {
       alert('Failed to complete dispatch: ' + error.message);
     }
@@ -68,6 +92,7 @@ function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }
       await dispatchApi.cancel(dispatchId);
       await fetchActiveDispatches();
       await fetchStats();
+      if (activeTab === 'history') fetchHistoryDispatches();
     } catch (error) {
       alert('Failed to cancel dispatch: ' + error.message);
     }
@@ -75,6 +100,24 @@ function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }
 
   return (
     <div>
+      {/* Sub-tabs for Dispatch Panel */}
+      <div className="sub-tabs">
+        <button 
+          className={activeTab === 'active' ? 'active' : ''} 
+          onClick={() => setActiveTab('active')}
+        >
+           Active
+        </button>
+        <button 
+          className={activeTab === 'history' ? 'active' : ''} 
+          onClick={() => setActiveTab('history')}
+        >
+           History
+        </button>
+      </div>
+
+      {activeTab === 'active' ? (
+        <>
       {/* Statistics */}
       {stats && (
         <div style={{ padding: '1rem', background: 'rgba(52, 152, 219, 0.1)', borderRadius: '5px', marginBottom: '1rem' }}>
@@ -138,6 +181,40 @@ function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }
           ))
         )}
       </div>
+      </>
+      ) : (
+        /* History View Content */
+        <div className="history-dispatches">
+           <h4 style={{ marginBottom: '0.75rem' }}>📜 Recent History</h4>
+           {loadingHistory ? (
+             <div className="loading">Loading history...</div>
+           ) : historyDispatches.length === 0 ? (
+             <div style={{ textAlign: 'center', color: '#7f8c8d', fontSize: '0.85rem', padding: '1rem' }}>
+               No recent dispatch history
+             </div>
+           ) : (
+             <div className="management-list">
+               {historyDispatches.map(dispatch => (
+                 <div key={dispatch.id} className="management-item" style={{display: 'block'}}>
+                    <div style={{display:'flex', justifyContent:'space-between', marginBottom:'0.5rem'}}>
+                      <strong>🏥 {dispatch.hospital_name}</strong>
+                      <span className={`status-badge status-${dispatch.status === 'completed' ? 'available' : 'busy'}`}>
+                        {dispatch.status}
+                      </span>
+                    </div>
+                    <div style={{fontSize: '0.85rem', color: 'var(--text-secondary)'}}>
+                      <p>🚑 {dispatch.ambulance_unit}</p>
+                      <p>🕐 {new Date(dispatch.dispatch_time).toLocaleString()}</p>
+                      {dispatch.end_time && (
+                        <p>⏱ Duration: {Math.round((new Date(dispatch.end_time) - new Date(dispatch.dispatch_time)) / 1000 / 60)} min</p>
+                      )}
+                    </div>
+                 </div>
+               ))}
+             </div>
+           )}
+        </div>
+      )}
     </div>
   );
 }

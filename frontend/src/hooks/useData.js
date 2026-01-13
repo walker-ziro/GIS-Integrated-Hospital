@@ -145,11 +145,35 @@ export function useProximity() {
     setError(null);
   }, []);
 
+  const findAmbulancesInRadius = useCallback(async (hospitalId, radiusMeters, options = {}) => {
+      try {
+        setLoading(true);
+        setError(null);
+        // Ensure backend supports this endpoint or similar logic
+        const response = await proximityApi.findAmbulancesInRadius(hospitalId, radiusMeters, options.status);
+        // We might want to store this in proximityResult or a separate state?
+        // Let's modify proximityResult structure to accommodate list or single
+        setProximityResult({
+            ...response.data.data,
+            type: 'radius'
+        });
+        return response.data.data;
+      } catch (err) {
+        const errorMessage = err.response?.data?.error || err.message || 'Failed to find ambulances in radius';
+        setError(errorMessage);
+        console.error('Error finding ambulances in radius:', err);
+        throw err;
+      } finally {
+        setLoading(false);
+      }
+  }, []);
+
   return {
     proximityResult,
     loading,
     error,
     findNearestAmbulance,
+    findAmbulancesInRadius,
     clearResult,
   };
 }

@@ -37,6 +37,7 @@ function App() {
     loading: proximityLoading, 
     error: proximityError,
     findNearestAmbulance,
+    findAmbulancesInRadius,
     clearResult 
   } = useProximity();
   const isConnected = useSocketConnection();
@@ -74,6 +75,16 @@ function App() {
       console.error('Failed to find nearest ambulance:', err);
     }
   }, [selectedHospital, findNearestAmbulance, radiusMeters]);
+
+  // Handle finding ambulances in radius
+  const handleFindInRadius = useCallback(async (radius) => {
+    if (!selectedHospital) return;
+    try {
+       await findAmbulancesInRadius(selectedHospital.id, radius);
+    } catch(err) {
+      console.error('Failed to find ambulances in radius:', err);
+    }
+  }, [selectedHospital, findAmbulancesInRadius]);
 
   // Handle ambulance selection
   const handleAmbulanceClick = useCallback((ambulance) => {
@@ -335,6 +346,7 @@ function App() {
               onClose={handleCloseProximity}
               onFindNearest={handleFindNearestAmbulance}
               onFindTopN={handleShowTopN}
+              onFindRadius={handleFindInRadius}
               hospitalName={selectedHospital?.name}
               onDispatch={handleDispatchCreated}
             />

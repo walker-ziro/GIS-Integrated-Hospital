@@ -1,4 +1,4 @@
-function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFindTopN }) {
+function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFindTopN, onFindRadius }) {
   if (loading) {
     return (
       <div className="proximity-panel">
@@ -7,7 +7,7 @@ function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFind
         </button>
         <div className="loading">
           <span className="spinner"></span>
-          Calculating nearest ambulance...
+          Calculating...
         </div>
       </div>
     );
@@ -28,6 +28,41 @@ function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFind
 
   if (!result) return null;
 
+  // Render Radius Results
+  if (result.type === 'radius') {
+      return (
+        <div className="proximity-panel">
+          <button className="close-btn" onClick={onClose}>×</button>
+          <h3>⭕ Ambulances within Radius</h3>
+          <p style={{marginBottom: '1rem'}}>
+            Found <strong>{result.count}</strong> ambulances within {result.radiusMeters}m of Hospital {result.hospitalId}
+          </p>
+          
+          <div className="sidebar-content" style={{maxHeight: '300px', overflowY: 'auto'}}>
+            {result.ambulances && result.ambulances.map(amb => (
+              <div key={amb.unitNumber} className="list-item" style={{cursor: 'default'}}>
+                 <div className="list-item-info">
+                    <h4>{amb.unitNumber}</h4>
+                    <p>{amb.distance.kilometers} km away</p>
+                 </div>
+                 <span className={`status-badge status-${amb.status}`}>
+                   {amb.status}
+                 </span>
+              </div>
+            ))}
+          </div>
+
+           {/* Action Buttons */}
+          <div style={{ marginTop: '1.5rem', borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
+            <button className="popup-btn" onClick={onFindNearest} style={{ width: '100%', marginBottom: '0.5rem' }}>
+              🎯 Find Nearest Instead
+            </button>
+          </div>
+        </div>
+      );
+  }
+
+  // Render Nearest Result (Default)
   return (
     <div className="proximity-panel">
       <button className="close-btn" onClick={onClose}>
@@ -103,10 +138,19 @@ function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFind
         <button
           className="popup-btn"
           onClick={onFindTopN}
-          style={{ width: '100%' }}
+          style={{ width: '100%', marginBottom: '0.5rem' }}
         >
           🔍 Find Top N Nearest
         </button>
+        {onFindRadius && (
+          <button
+             className="popup-btn"
+             onClick={() => onFindRadius(5000)} // Default 5km
+             style={{ width: '100%' }}
+          >
+             ⭕ Find within 5km
+          </button>
+        )}
       </div>
     </div>
   );
