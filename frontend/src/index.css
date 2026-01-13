@@ -119,6 +119,7 @@ body {
   background: var(--card-bg);
   box-shadow: var(--shadow);
   overflow-y: auto;
+  overflow-x: hidden; /* Prevent sidebar horizontal scroll */
   z-index: 500;
   transition: background-color 0.3s;
 }
@@ -1153,9 +1154,14 @@ body {
   padding: 1rem;
   background: var(--card-bg);
   border-bottom: 2px solid var(--border-color);
+  overflow-x: auto; /* Allow tabs to scroll horizontally */
+  white-space: nowrap;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin; /* Firefox */
 }
 
 .tab {
+  flex: 0 0 auto; /* Prevent tabs from shrinking */
   padding: 0.65rem 1.2rem;
   border: none;
   background: transparent;
