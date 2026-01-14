@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useNotification } from './contexts/NotificationContext';
+import { DEFAULT_RADIUS_METERS } from './utils/constants';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import HospitalMap from './components/HospitalMap';
@@ -24,7 +25,7 @@ function App() {
   const [showTopN, setShowTopN] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [showRadius, setShowRadius] = useState(false);
-  const [radiusMeters, setRadiusMeters] = useState(5000);
+  const [radiusMeters, setRadiusMeters] = useState(DEFAULT_RADIUS_METERS);
   const [waitingForHospital, setWaitingForHospital] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 

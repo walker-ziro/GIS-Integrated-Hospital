@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { dispatchApi, metricsApi, proximityApi } from '../services/api';
+import { DEFAULT_ANALYTICS_TIME_RANGE } from '../utils/constants';
 
 function AnalyticsModal({ onClose }) {
   const [activeTab, setActiveTab] = useState('overview');
@@ -11,7 +12,7 @@ function AnalyticsModal({ onClose }) {
   const [cacheStats, setCacheStats] = useState(null);
   const [timeRange, setTimeRange] = useState(() => {
     const saved = localStorage.getItem('analyticsTimeRange');
-    return saved ? parseInt(saved) : 24;
+    return saved ? parseInt(saved) : DEFAULT_ANALYTICS_TIME_RANGE;
   });
   const [loading, setLoading] = useState(true);
 

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNotification } from '../contexts/NotificationContext';
 import { hospitalApi, ambulanceApi } from '../services/api';
 import ConfirmModal from './ConfirmModal';
+import { validateCoordinates } from '../utils/validation';
 
 function ManagementPanel({ hospitals, ambulances, onRefresh }) {
   const notify = useNotification();
@@ -29,19 +30,16 @@ function ManagementPanel({ hospitals, ambulances, onRefresh }) {
   };
 
   const validateForm = () => {
+    // Validate coordinates first (common to both)
+    const coordValidation = validateCoordinates(formData.latitude, formData.longitude);
+    if (!coordValidation.isValid) {
+      setError(coordValidation.error);
+      return false;
+    }
+
     if (activeTab === 'hospitals') {
       if (!formData.name || !formData.name.trim()) {
         setError('Hospital name is required');
-        return false;
-      }
-      const lat = parseFloat(formData.latitude);
-      const lng = parseFloat(formData.longitude);
-      if (isNaN(lat) || lat < -90 || lat > 90) {
-        setError('Latitude must be between -90 and 90');
-        return false;
-      }
-      if (isNaN(lng) || lng < -180 || lng > 180) {
-        setError('Longitude must be between -180 and 180');
         return false;
       }
       const capacity = parseInt(formData.capacity);
@@ -52,16 +50,6 @@ function ManagementPanel({ hospitals, ambulances, onRefresh }) {
     } else {
       if (!formData.unit_number || !formData.unit_number.trim()) {
         setError('Unit number is required');
-        return false;
-      }
-      const lat = parseFloat(formData.latitude);
-      const lng = parseFloat(formData.longitude);
-      if (isNaN(lat) || lat < -90 || lat > 90) {
-        setError('Latitude must be between -90 and 90');
-        return false;
-      }
-      if (isNaN(lng) || lng < -180 || lng > 180) {
-        setError('Longitude must be between -180 and 180');
         return false;
       }
       if (!formData.status) {

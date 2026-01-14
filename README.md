@@ -13,73 +13,35 @@ A production-ready full-stack web application for real-time hospital and ambulan
 
 ### Advanced Features
 - 🚑 **Top N Search**: Find multiple nearest ambulances (3/5/10)
-- 📊 **Dispatch System**: Full lifecycle tracking (dispatch → en-route → arrived)
-- 🎨 **Dark Mode**: Complete theme support with localStorage persistence
+- 📊 **Dispatch System**: Full lifecycle tracking with notes and real-time updates
 - 📈 **Analytics Dashboard**: Comprehensive dispatch and API performance metrics
 - 🔍 **Advanced Filters**: Multi-criteria search for hospitals/ambulances
-- 💾 **CSV Export**: Download hospital and ambulance data
+- 💾 **CSV Export**: Download hospital and ambulance data with proper formatting
 - 🎯 **Radius Visualization**: Show coverage areas with adjustable circles
 - ⚙️ **Performance Monitoring**: Track API response times and cache hit rates
+- 🗺️ **Map-based Status Updates**: Change ambulance status directly from map popups
+- 🎯 **Custom Modals**: User-friendly confirmation dialogs (no browser alerts)
+- ⚡ **Loading States**: Toast notifications with loading/success/error feedback
+- 🛡️ **Error Boundaries**: Graceful error handling to prevent app crashes
+- 💾 **Persistent Settings**: Analytics preferences saved across sessions
 
 > **See [FEATURES.md](./FEATURES.md) for detailed documentation of all advanced features.**
 
 ![Dashboard Preview](docs/dashboard-preview.png)
 
-## 🏗️ Architecture Overview
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    Frontend (React + Vite + Leaflet)             │
-│  ┌──────────────┐  ┌──────────────┐  ┌────────────────────┐     │
-│  │  Leaflet Map │  │ Sidebar Tabs │  │  Proximity Panel   │     │
-│  │  (Hospital/  │  │  • Lists     │  │  • Top N Search    │     │
-│  │  Ambulance   │  │  • Filters   │  │  • Dispatch Button │     │
-│  │  Markers +   │  │  • Dispatch  │  │  • Distance Info   │     │
-│  │  Circles)    │  │  • Export    │  │  • Cache Status    │     │
-│  └──────────────┘  └──────────────┘  └────────────────────┘     │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │ Header: 🌙 Dark Mode | 📊 Analytics | 🔄 Cache Stats     │   │
-│  └──────────────────────────────────────────────────────────┘   │
-│                              │                                    │
-│                    WebSocket │ REST API                          │
-└─────────────────────────────┼───────────────────────────────────┘
-                              │
-┌─────────────────────────────┼───────────────────────────────────┐
-│              Backend (Express.js + Socket.IO)                    │
-│  ┌──────────────┐  ┌──────────────┐  ┌────────────────────┐     │
-│  │   REST API   │  │  WebSocket   │  │ Proximity Service  │     │
-│  │   • /api/    │  │   Server     │  │ • Top N Search     │     │
-│  │  proximity   │  │              │  │ • Radius Search    │     │
-│  │  • dispatches│  └──────────────┘  │ • ST_Distance      │     │
-│  │  • metrics   │                    └────────────────────┘     │
-│  │  • health    │  ┌──────────────┐  ┌────────────────────┐     │
-│  └──────────────┘  │   Dispatch   │  │  Metrics Service   │     │
-│                    │   Service    │  │ • Performance Log  │     │
-│                    │              │  │ • Cache Analytics  │     │
-│                    └──────────────┘  └────────────────────┘     │
-└─────────────────────────────┬────────────────────────────────────┘
-                              │
-          ┌───────────────────┼─────────────────┐
-          │                   │                 │
-    ┌─────▼─────┐      ┌──────▼──────┐         │
-    │ PostgreSQL│      │    Redis    │         │
-    │  PostGIS  │      │   Cache     │         │
-    │           │      │             │         │
-    │ • hospitals      │ • Proximity │         │
-    │ • ambulances     │   Results   │         │
-    │ • dispatches     │ • 5-min TTL │         │
-    │ • metrics        │             │         │
-    └───────────┘      └─────────────┘         │
-```
 
 ### Key Components
 
 1. **Frontend (React + Vite)**
-   - Interactive Leaflet map with custom markers and radius circles
-   - Real-time updates via WebSocket
-   - Tabbed sidebar (Lists, Filters, Dispatch, Export)
-   - Dark/Light theme with automatic map tile switching
-   - Analytics modal with dispatch and performance metrics
+   - Interactive Leaflet map with custom markers, popups, and radius circles
+   - Real-time updates via WebSocket with automatic reconnection
+   - Tabbed sidebar (Lists, Filters, Dispatch, Export, Management)
+   - Map-based ambulance status updates via popups
+   - Analytics modal with persistent time range preferences
+   - Custom confirmation modals and toast notifications
+   - Error boundaries for graceful error handling
+   - Form validation for all user inputs
 
 
 
@@ -198,9 +160,11 @@ A production-ready full-stack web application for real-time hospital and ambulan
 2. Select time range (1h/6h/24h/week)
 3. View dispatch statistics and API performance
 
-#### Dark Mode
-- Click 🌙/☀️ button in header to toggle theme
-- Preference automatically saved
+#### Map-based Status Updates
+1. Click on any ambulance marker on the map
+2. A popup will appear showing current status
+3. Click status buttons to change ambulance state (Available/En-Route/Busy)
+4. Changes reflect immediately with toast notification
 
 #### Export Data
 1. Go to "Export" tab in sidebar
@@ -256,21 +220,25 @@ GIS-Integrated-Hospital/
         │   ├── Sidebar.jsx
         │   ├── HospitalMap.jsx
         │   ├── ProximityPanel.jsx
-        │   ├── FilterPanel.jsx          # NEW
-        │   ├── TopNPanel.jsx            # NEW
-        │   ├── ExportPanel.jsx          # NEW
-        │   ├── DispatchPanel.jsx        # NEW
-        │   └── AnalyticsModal.jsx       # NEW
+        │   ├── FilterPanel.jsx
+        │   ├── TopNPanel.jsx
+        │   ├── ExportPanel.jsx
+        │   ├── DispatchPanel.jsx
+        │   ├── ManagementPanel.jsx
+        │   ├── AnalyticsModal.jsx
+        │   ├── ConfirmModal.jsx
+        │   ├── Toast.jsx
+        │   └── ErrorBoundary.jsx
         ├── contexts/
-        │   └── ThemeContext.jsx         # NEW
+        │   └── NotificationContext.jsx
         ├── hooks/
         │   └── useData.js
-        └── services/
-            ├── api.js
-            ├── socket.js
-            ├── proximityApi.js          # NEW
-            ├── dispatchApi.js           # NEW
-            └── metricsApi.js            # NEW
+        ├── services/
+        │   ├── api.js
+        │   └── socket.js
+        └── utils/
+            ├── validation.js
+            └── constants.js
 ```
 
 ## 🔌 API Endpoints
@@ -292,8 +260,7 @@ GIS-Integrated-Hospital/
 | GET | `/api/ambulances` | Get all ambulances |
 | GET | `/api/ambulances/:id` | Get ambulance by ID |
 | POST | `/api/ambulances` | Create an ambulance |
-| PUT | `/api/ambulances/:id/position` | Update position |
-| PUT | `/api/ambulances/:id/status` | Update status |
+| PUT | `/api/ambulances/:id` | Update ambulance (position/status) |
 | POST | `/api/ambulances/simulate` | Simulate movement |
 | DELETE | `/api/ambulances/:id` | Delete an ambulance |
 
@@ -504,9 +471,9 @@ CACHE_TTL=300
 
 ---
 
-# 📝 Learning Log: Overcoming Technical Challenges
+# 📝 Development Insights: Key Technical Challenges
 
-## Most Challenging Bug: React Map Component Crash on Radius Search
+## Challenge: Handling Polymorphic Data Structures in React Components
 
 ### The Problem
 
@@ -680,10 +647,12 @@ After implementing these fixes:
    - Adjust radius slider (1-10 km)
    - Verify circle size matches slider value
 
-3. **Dark Mode**:
-   - Click 🌙 button in header
-   - Verify map tiles change to dark theme
-   - Refresh page - theme should persist
+3. **Map Status Updates**:
+   - Click any ambulance marker
+   - Popup shows current status with action buttons
+   - Click "Set Available" or other status
+   - Verify toast notification appears
+   - Check ambulance list - status should update immediately
 
 4. **Filters**:
    - Go to "Filters" tab
@@ -774,6 +743,8 @@ docker exec -it hospital-gis-cache redis-cli ping
 - Check browser console (F12) for errors
 - Ensure Leaflet CSS is loaded: inspect network tab
 - Verify API is accessible: http://localhost:3001/api/health
+- If error boundary appears, try the "Try Again" button
+- Check that ErrorBoundary component is properly wrapping the app
 
 ### Port already in use
 ```bash
@@ -842,16 +813,23 @@ Full-Stack Developer Technical Assessment Submission
 ✅ **Docker**: Containerized PostgreSQL and Redis  
 
 ### Bonus Features Implemented
-✅ Top N nearest ambulances search  
-✅ Dispatch tracking system with lifecycle management  
+✅ Top N nearest ambulances search with status filtering  
+✅ Dispatch tracking system with notes and real-time updates  
 ✅ Distance radius visualization with adjustable circles  
-✅ Dark/Light theme with localStorage persistence  
-✅ CSV export functionality  
+✅ CSV export with proper geographic data formatting  
 ✅ Advanced filtering (search, status, capacity, services)  
-✅ Performance metrics tracking  
-✅ Analytics dashboard with comprehensive statistics  
+✅ Performance metrics tracking with cache statistics  
+✅ Analytics dashboard with persistent time range preferences  
 ✅ Database migrations system  
-✅ Tab-based navigation UI  
+✅ Tab-based navigation UI with mobile-friendly sidebar  
+✅ Map-based ambulance status updates via popups  
+✅ Custom confirmation modals (no browser alerts)  
+✅ Toast notifications with loading states  
+✅ Error boundaries for crash prevention  
+✅ Form validation for all CRUD operations  
+✅ WebSocket reconnection with progressive backoff  
+✅ Coordinate validation utilities  
+✅ Application-wide constants management  
 
 **Total Features**: 20+ features beyond base requirements
 

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNotification } from '../contexts/NotificationContext';
 import { dispatchApi } from '../services/api';
+import { DISPATCH_REFRESH_INTERVAL } from '../utils/constants';
 
 function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }) {
   const notify = useNotification();
@@ -17,7 +18,7 @@ function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }
     const interval = setInterval(() => {
       fetchActiveDispatches();
       fetchStats();
-    }, 10000); // Refresh every 10 seconds
+    }, DISPATCH_REFRESH_INTERVAL);
     return () => clearInterval(interval);
   }, []);
 

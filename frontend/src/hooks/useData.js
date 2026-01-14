@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { hospitalApi, ambulanceApi, proximityApi } from '../services/api';
-import socketService from '../services/socket';
-
+import socketService from '../services/socket';import { CACHE_STATS_REFRESH_INTERVAL } from '../utils/constants';
 // Hook for fetching hospitals
 export function useHospitals() {
   const [hospitals, setHospitals] = useState([]);
@@ -218,8 +217,8 @@ export function useCacheStats() {
 
   useEffect(() => {
     fetchStats();
-    // Refresh stats every 30 seconds
-    const interval = setInterval(fetchStats, 30000);
+    // Refresh stats periodically
+    const interval = setInterval(fetchStats, CACHE_STATS_REFRESH_INTERVAL);
     return () => clearInterval(interval);
   }, [fetchStats]);
 
