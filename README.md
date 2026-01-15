@@ -432,8 +432,6 @@ Client Request → Check Redis Cache
 - ✅ Click-to-find nearest ambulance
 - ✅ PostGIS spatial queries (not Euclidean)
 - ✅ Redis caching layer
-
-### Bonus Features
 - ✅ Real-time updates via WebSocket
 - ✅ Ambulance movement simulation
 - ✅ Visual proximity line on map
@@ -753,37 +751,4 @@ taskkill /PID <PID> /F
 netstat -ano | findstr :5173
 taskkill /PID <PID> /F
 ```
-
-## 🚀 Production Deployment Considerations
-
-### Environment Variables
-- Set strong database passwords
-- Configure appropriate cache TTL
-- Enable CORS for production domain
-- Set `NODE_ENV=production`
-
-### Database
-- Enable connection pooling with appropriate limits
-- Set up regular backups
-- Configure read replicas for scaling
-- Implement spatial indexes on location columns
-
-### Caching
-- Consider Redis Cluster for high availability
-- Implement cache warming strategies
-- Monitor cache hit rates
-
-### Monitoring
-- Set up API performance monitoring
-- Track dispatch response times
-- Monitor database query performance
-- Log errors to centralized service
-
-## 📚 Additional Resources
-
-- [PostGIS Documentation](https://postgis.net/docs/)
-- [Leaflet API Reference](https://leafletjs.com/reference.html)
-- [Redis Best Practices](https://redis.io/docs/manual/patterns/)
-- [React Performance Optimization](https://react.dev/learn/render-and-commit)
-
 ---
