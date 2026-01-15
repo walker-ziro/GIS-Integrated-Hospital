@@ -1,14 +1,17 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useReducer, useMemo, lazy, Suspense } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useNotification } from './contexts/NotificationContext';
 import { DEFAULT_RADIUS_METERS } from './utils/constants';
 import { normalizeAmbulance, calculateDistance } from './utils/dataTransforms';
+import { selectionReducer } from './reducers/selectionReducer';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import HospitalMap from './components/HospitalMap';
 import ProximityPanel from './components/ProximityPanel';
-import TopNPanel from './components/TopNPanel';
-import AnalyticsModal from './components/AnalyticsModal';
+
+// Lazy load large components for better code splitting
+const TopNPanel = lazy(() => import('./components/TopNPanel'));
+const AnalyticsModal = lazy(() => import('./components/AnalyticsModal'));
 import {
   useHospitals,
   useAmbulances,
@@ -18,20 +21,31 @@ import {
 
 function App() {
   const notify = useNotification();
-  const [selectedHospital, setSelectedHospital] = useState(null);
-  const [selectedAmbulance, setSelectedAmbulance] = useState(null);
-  const [selectedHospitalCoords, setSelectedHospitalCoords] = useState(null);
-  const [selectedAmbulanceCoords, setSelectedAmbulanceCoords] = useState(null);
+  
+  // Use reducer for complex related state management
+  const [selectionState, dispatchSelection] = useReducer(selectionReducer, {
+    hospital: null,
+    hospitalCoords: null,
+    ambulance: null,
+    ambulanceCoords: null,
+    waitingForHospital: false,
+    proximityResultOverride: null
+  });
+  
+  // Keep simple independent state as useState
   const [simulatingMovement, setSimulatingMovement] = useState(false);
   const [showTopN, setShowTopN] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
   const [showRadius, setShowRadius] = useState(false);
   const [radiusMeters, setRadiusMeters] = useState(DEFAULT_RADIUS_METERS);
-  const [waitingForHospital, setWaitingForHospital] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [dispatchRefreshTrigger, setDispatchRefreshTrigger] = useState(0);
-  const [proximityResultOverride, setProximityResultOverride] = useState(null);
   const [isDispatching, setIsDispatching] = useState(false);
+  
+  // Destructure from reducer state
+  const { hospital: selectedHospital, hospitalCoords: selectedHospitalCoords, 
+          ambulance: selectedAmbulance, ambulanceCoords: selectedAmbulanceCoords,
+          waitingForHospital, proximityResultOverride } = selectionState;
 
   // Data hooks
   const { hospitals, loading: hospitalsLoading, refetch: refetchHospitals } = useHospitals();
@@ -53,17 +67,8 @@ function App() {
 
   // Handle hospital selection and proximity calculation
   const handleHospitalClick = useCallback(async (hospital) => {
-    setSelectedHospital(hospital);
-    setSelectedHospitalCoords({
-      latitude: hospital.latitude,
-      longitude: hospital.longitude
-    });
-    setShowTopN(false);
-    
     // If waiting for hospital selection from ambulance, calculate distance
     if (waitingForHospital && selectedAmbulance) {
-      setWaitingForHospital(false);
-      
       // Calculate distance between selected ambulance and hospital
       const lat1 = hospital.latitude;
       const lon1 = hospital.longitude;
@@ -91,16 +96,18 @@ function App() {
         calculatedAt: new Date().toISOString()
       };
       
-      // Manually set the proximity result
+      // Use reducer to update state
       clearResult();
-      setProximityResultOverride(customResult);
+      dispatchSelection({ type: 'SET_PROXIMITY_OVERRIDE', payload: customResult });
+      dispatchSelection({ type: 'SET_WAITING_FOR_HOSPITAL', payload: false });
     } else {
-      setSelectedAmbulance(null);
-      setSelectedAmbulanceCoords(null);
+      // Select hospital and clear ambulance
+      dispatchSelection({ type: 'SELECT_HOSPITAL', payload: hospital });
       clearResult();
-      setProximityResultOverride(null);
     }
-  }, [clearResult, waitingForHospital, selectedAmbulance, radiusMeters]);
+    
+    setShowTopN(false);
+  }, [clearResult, waitingForHospital, selectedAmbulance]);
 
   // Handle finding nearest ambulance
   const handleFindNearestAmbulance = useCallback(async () => {
@@ -109,60 +116,76 @@ function App() {
       await findNearestAmbulance(selectedHospital.id, { radius: radiusMeters });
     } catch (err) {
       console.error('Failed to find nearest ambulance:', err);
+      // Show user-friendly error message
+      if (err.response?.status === 404) {
+        notify.warning(`No available ambulances found near ${selectedHospital.name}`);
+      } else {
+        notify.error('Failed to find nearest ambulance. Please try again.');
+      }
     }
-  }, [selectedHospital, findNearestAmbulance, radiusMeters]);
+  }, [selectedHospital, findNearestAmbulance, radiusMeters, notify]);
 
   // Handle finding ambulances in radius
   const handleFindInRadius = useCallback(async (radius) => {
-    if (!selectedHospital) return;
+    // Get hospital from selection or from proximityResultOverride
+    const hospital = selectedHospital || proximityResultOverride?.hospital;
+    if (!hospital) return;
+    
+    // If we have a hospital from override, select it first and wait for state update
+    if (proximityResultOverride?.hospital && !selectedHospital) {
+      dispatchSelection({ type: 'SELECT_HOSPITAL', payload: proximityResultOverride.hospital });
+      // Wait for state update before making API call
+      await new Promise(resolve => setTimeout(resolve, 0));
+    }
+    
     try {
-       setProximityResultOverride(null);
-       await findAmbulancesInRadius(selectedHospital.id, radius);
+       dispatchSelection({ type: 'SET_PROXIMITY_OVERRIDE', payload: null });
+       await findAmbulancesInRadius(hospital.id, radius);
     } catch(err) {
       console.error('Failed to find ambulances in radius:', err);
+      // Show user-friendly error message
+      if (err.response?.status === 404) {
+        notify.warning(`No ambulances found within ${radius/1000}km of ${hospital.name}`);
+      } else {
+        notify.error('Failed to search for ambulances. Please try again.');
+      }
     }
-  }, [selectedHospital, findAmbulancesInRadius]);
+  }, [selectedHospital, proximityResultOverride, findAmbulancesInRadius, notify]);
 
   // Handle ambulance selection
   const handleAmbulanceClick = useCallback((ambulance) => {
-    setSelectedAmbulance(ambulance);
-    setSelectedAmbulanceCoords({
-      latitude: ambulance.latitude,
-      longitude: ambulance.longitude
-    });
-    setSelectedHospital(null);
-    setSelectedHospitalCoords(null);
+    dispatchSelection({ type: 'SELECT_AMBULANCE', payload: ambulance });
     clearResult();
     setShowTopN(false);
-    setWaitingForHospital(false);
   }, [clearResult]);
 
   // Handle showing top N ambulances
   const handleShowTopN = useCallback(() => {
-    if (selectedHospital) {
+    // Get hospital from selection or from proximityResultOverride
+    const hospital = selectedHospital || proximityResultOverride?.hospital;
+    if (hospital) {
+      // If we have a hospital from override, select it first
+      if (proximityResultOverride?.hospital && !selectedHospital) {
+        dispatchSelection({ type: 'SELECT_HOSPITAL', payload: proximityResultOverride.hospital });
+      }
       clearResult();
-      setProximityResultOverride(null);
-      setSelectedAmbulance(null); // Ensure ambulance selection is cleared
-      setSelectedAmbulanceCoords(null);
-      setShowTopN(true);
+      dispatchSelection({ type: 'SHOW_TOP_N' });
+      // Use setTimeout to ensure state updates before showing panel
+      setTimeout(() => setShowTopN(true), 0);
     }
-  }, [selectedHospital, clearResult]);
+  }, [selectedHospital, proximityResultOverride, clearResult]);
 
   // Handle simulate movement
   const handleSimulateMovement = useCallback(async () => {
     setSimulatingMovement(true);
     try {
       await simulateMovement();
-      // Clear proximity result as positions have changed
+      // Clear all state as positions have changed
       clearResult();
-      setSelectedHospital(null);
-      setSelectedHospitalCoords(null);
-      setSelectedAmbulance(null);
-      setSelectedAmbulanceCoords(null);
+      dispatchSelection({ type: 'CLEAR_SELECTIONS' });
       setShowTopN(false);
       setShowAnalytics(false);
       setShowRadius(false);
-      setWaitingForHospital(false);
     } catch (err) {
       console.error('Failed to simulate movement:', err);
     } finally {
@@ -193,9 +216,7 @@ function App() {
   // Handle closing proximity panel
   const handleCloseProximity = useCallback(() => {
     clearResult();
-    setProximityResultOverride(null);
-    setSelectedHospital(null);
-    setSelectedHospitalCoords(null);
+    dispatchSelection({ type: 'CLEAR_SELECTIONS' });
     setShowTopN(false);
   }, [clearResult]);
 
@@ -212,9 +233,7 @@ function App() {
       
       // Clear selection and refresh data
       clearResult();
-      setProximityResultOverride(null);
-      setSelectedHospital(null);
-      setSelectedHospitalCoords(null);
+      dispatchSelection({ type: 'CLEAR_SELECTIONS' });
       await refetchAmbulances();
       
       // Trigger dispatch panel refresh
@@ -418,13 +437,14 @@ function App() {
               <p style={{ fontSize: '0.9rem', marginBottom: '0.75rem', fontWeight: '500' }}>What would you like to do?</p>
               <button
                 className="popup-btn calc-btn"
-                onClick={() => setWaitingForHospital(true)}
+                onClick={() => dispatchSelection({ type: 'SET_WAITING_FOR_HOSPITAL', payload: true })}
                 style={{ 
                   width: '100%', 
                   marginBottom: '0.5rem',
                   background: waitingForHospital ? 'var(--secondary-color)' : undefined,
                   color: waitingForHospital ? 'white' : undefined
                 }}
+                aria-label={waitingForHospital ? 'Click a hospital on the map' : 'Calculate distance to hospital'}
               >
                 {waitingForHospital ? '👆 Now click a hospital on the map' : (
                   <>
@@ -472,55 +492,43 @@ function App() {
               isDispatching={isDispatching}
               ambulances={ambulances}
               onAmbulanceSelect={(ambulance) => {
-                // Close proximity panel and clear selections
+                // Close proximity result and normalize ambulance data
                 clearResult();
-                setSelectedHospital(null);
-                setSelectedHospitalCoords(null);
-                
-                // Transform the ambulance data structure to match regular ambulance format
                 const normalizedAmbulance = normalizeAmbulance(ambulance);
                 
-                // Select the ambulance
-                setSelectedAmbulance(normalizedAmbulance);
-                setSelectedAmbulanceCoords({
-                  latitude: normalizedAmbulance.latitude,
-                  longitude: normalizedAmbulance.longitude
-                });
+                // Select the ambulance using reducer
+                dispatchSelection({ type: 'SELECT_AMBULANCE', payload: normalizedAmbulance });
               }}
             />
           )}
 
           {showTopN && selectedHospital && (
-            <TopNPanel
-              hospitalId={selectedHospital.id}
-              hospitalName={selectedHospital.name}
-              radiusMeters={radiusMeters}
-              onClose={() => setShowTopN(false)}
-              onAmbulanceSelect={(ambulance) => {
-                // Close all modals and clear selections
-                setShowTopN(false);
-                clearResult();
-                setSelectedHospital(null);
-                setSelectedHospitalCoords(null);
-                
-                // Transform the Top N ambulance data structure to match regular ambulance structure
-                const normalizedAmbulance = normalizeAmbulance(ambulance);
-                
-                // Select the ambulance
-                setSelectedAmbulance(normalizedAmbulance);
-                setSelectedAmbulanceCoords({
-                  latitude: normalizedAmbulance.latitude,
-                  longitude: normalizedAmbulance.longitude
-                });
-              }}
-              onDispatch={handleDispatchCreated}
-            />
+            <Suspense fallback={<div className="loading-indicator">Loading panel...</div>}>
+              <TopNPanel
+                hospitalId={selectedHospital.id}
+                hospitalName={selectedHospital.name}
+                radiusMeters={radiusMeters}
+                onClose={() => setShowTopN(false)}
+                onAmbulanceSelect={(ambulance) => {
+                  // Close panel and normalize ambulance data
+                  setShowTopN(false);
+                  clearResult();
+                  const normalizedAmbulance = normalizeAmbulance(ambulance);
+                  
+                  // Select the ambulance using reducer
+                  dispatchSelection({ type: 'SELECT_AMBULANCE', payload: normalizedAmbulance });
+                }}
+                onDispatch={handleDispatchCreated}
+              />
+            </Suspense>
           )}
         </div>
       </main>
 
       {showAnalytics && (
-        <AnalyticsModal onClose={() => setShowAnalytics(false)} />
+        <Suspense fallback={null}>
+          <AnalyticsModal onClose={() => setShowAnalytics(false)} />
+        </Suspense>
       )}
     </>
   );

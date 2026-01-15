@@ -103,6 +103,23 @@ function TopNPanel({ hospitalId, hospitalName, radiusMeters, onClose, onAmbulanc
         </div>
       )}
 
+      {!loading && !error && ambulances.length === 0 && (
+        <div style={{ 
+          padding: '2rem 1rem', 
+          textAlign: 'center', 
+          color: '#7f8c8d',
+          background: 'var(--bg-secondary)',
+          borderRadius: '8px',
+          marginBottom: '1rem'
+        }}>
+          <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>🔍</div>
+          <p style={{ fontWeight: '500', marginBottom: '0.5rem' }}>No ambulances found</p>
+          <p style={{ fontSize: '0.85rem' }}>
+            Try adjusting the filters or increasing the search radius
+          </p>
+        </div>
+      )}
+
       {ambulances.length > 0 && (
         <div className="ambulance-list">
           {ambulances.map((ambulance, index) => (
