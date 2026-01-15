@@ -15,10 +15,12 @@ function Sidebar({
   onDispatchCreated,
   onRefreshHospitals,
   onRefreshAmbulances,
-  isOpen, // Add prop
-  onClose // Add prop
+  dispatchRefreshTrigger,
+  isOpen,
+  onClose
 }) {
   const [activeTab, setActiveTab] = useState('list');
+  const [listSubTab, setListSubTab] = useState('hospitals');
   const [filters, setFilters] = useState({
     search: '',
     status: '',
@@ -89,12 +91,28 @@ function Sidebar({
       <div className="tab-content">
         {activeTab === 'list' && (
           <>
+            {/* Sub-tabs for Hospitals and Ambulances */}
+            <div className="sub-tabs">
+              <button 
+                className={listSubTab === 'hospitals' ? 'active' : ''} 
+                onClick={() => setListSubTab('hospitals')}
+              >
+                🏥 Hospitals
+              </button>
+              <button 
+                className={listSubTab === 'ambulances' ? 'active' : ''} 
+                onClick={() => setListSubTab('ambulances')}
+              >
+                🚑 Ambulances
+              </button>
+            </div>
+
             {/* Hospitals Section */}
-            <section className="sidebar-section">
-              <div className="sidebar-header">
-                <span>🏥 Hospitals ({filteredHospitals.length})</span>
-              </div>
+            {listSubTab === 'hospitals' && (
               <div className="sidebar-content">
+                <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-secondary)', fontWeight: '500' }}>
+                  <span>🏥 Hospitals ({filteredHospitals.length})</span>
+                </div>
                 {filteredHospitals.length === 0 ? (
                   <div className="loading">
                     No hospitals match filters
@@ -119,14 +137,14 @@ function Sidebar({
                   ))
                 )}
               </div>
-            </section>
+            )}
 
             {/* Ambulances Section */}
-            <section className="sidebar-section">
-              <div className="sidebar-header">
-                <span>🚑 Ambulances ({filteredAmbulances.length})</span>
-              </div>
+            {listSubTab === 'ambulances' && (
               <div className="sidebar-content">
+                <div style={{ padding: '0.75rem 1rem', borderBottom: '1px solid var(--border-color)', background: 'var(--bg-secondary)', fontWeight: '500' }}>
+                  <span>🚑 Ambulances ({filteredAmbulances.length})</span>
+                </div>
                 {filteredAmbulances.length === 0 ? (
                   <div className="loading">
                     No ambulances match filters
@@ -154,7 +172,7 @@ function Sidebar({
                   ))
                 )}
               </div>
-            </section>
+            )}
 
           </>
         )}
@@ -173,6 +191,7 @@ function Sidebar({
             selectedHospital={selectedHospital}
             nearestAmbulance={nearestAmbulance}
             onDispatchCreated={onDispatchCreated}
+            refreshTrigger={dispatchRefreshTrigger}
           />
         )}
 

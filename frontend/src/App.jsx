@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useNotification } from './contexts/NotificationContext';
 import { DEFAULT_RADIUS_METERS } from './utils/constants';
+import { normalizeAmbulance, calculateDistance } from './utils/dataTransforms';
 import Header from './components/Header';
 import Sidebar from './components/Sidebar';
 import HospitalMap from './components/HospitalMap';
@@ -28,6 +29,9 @@ function App() {
   const [radiusMeters, setRadiusMeters] = useState(DEFAULT_RADIUS_METERS);
   const [waitingForHospital, setWaitingForHospital] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [dispatchRefreshTrigger, setDispatchRefreshTrigger] = useState(0);
+  const [proximityResultOverride, setProximityResultOverride] = useState(null);
+  const [isDispatching, setIsDispatching] = useState(false);
 
   // Data hooks
   const { hospitals, loading: hospitalsLoading, refetch: refetchHospitals } = useHospitals();
@@ -59,17 +63,44 @@ function App() {
     // If waiting for hospital selection from ambulance, calculate distance
     if (waitingForHospital && selectedAmbulance) {
       setWaitingForHospital(false);
-      try {
-        await findNearestAmbulance(hospital.id, { radius: radiusMeters });
-      } catch (err) {
-        console.error('Failed to calculate distance:', err);
-      }
+      
+      // Calculate distance between selected ambulance and hospital
+      const lat1 = hospital.latitude;
+      const lon1 = hospital.longitude;
+      const lat2 = selectedAmbulance.latitude;
+      const lon2 = selectedAmbulance.longitude;
+      
+      const distance = calculateDistance(lat1, lon1, lat2, lon2);
+      
+      // Create custom proximity result
+      const customResult = {
+        type: 'ambulance-to-hospital',
+        hospital: {
+          id: hospital.id,
+          name: hospital.name,
+          coordinates: { latitude: lat1, longitude: lon1 }
+        },
+        nearestAmbulance: {
+          id: selectedAmbulance.id,
+          unitNumber: selectedAmbulance.unit_number,
+          status: selectedAmbulance.status,
+          lastUpdated: selectedAmbulance.last_updated,
+          coordinates: { latitude: lat2, longitude: lon2 }
+        },
+        distance,
+        calculatedAt: new Date().toISOString()
+      };
+      
+      // Manually set the proximity result
+      clearResult();
+      setProximityResultOverride(customResult);
     } else {
       setSelectedAmbulance(null);
       setSelectedAmbulanceCoords(null);
       clearResult();
+      setProximityResultOverride(null);
     }
-  }, [clearResult, waitingForHospital, selectedAmbulance, findNearestAmbulance, radiusMeters]);
+  }, [clearResult, waitingForHospital, selectedAmbulance, radiusMeters]);
 
   // Handle finding nearest ambulance
   const handleFindNearestAmbulance = useCallback(async () => {
@@ -85,6 +116,7 @@ function App() {
   const handleFindInRadius = useCallback(async (radius) => {
     if (!selectedHospital) return;
     try {
+       setProximityResultOverride(null);
        await findAmbulancesInRadius(selectedHospital.id, radius);
     } catch(err) {
       console.error('Failed to find ambulances in radius:', err);
@@ -109,6 +141,7 @@ function App() {
   const handleShowTopN = useCallback(() => {
     if (selectedHospital) {
       clearResult();
+      setProximityResultOverride(null);
       setSelectedAmbulance(null); // Ensure ambulance selection is cleared
       setSelectedAmbulanceCoords(null);
       setShowTopN(true);
@@ -160,6 +193,7 @@ function App() {
   // Handle closing proximity panel
   const handleCloseProximity = useCallback(() => {
     clearResult();
+    setProximityResultOverride(null);
     setSelectedHospital(null);
     setSelectedHospitalCoords(null);
     setShowTopN(false);
@@ -167,22 +201,34 @@ function App() {
 
   // Handle dispatch created
   const handleDispatchCreated = useCallback(async (hospitalId, ambulanceId) => {
+    if (isDispatching) return; // Prevent double-dispatch
+    
+    setIsDispatching(true);
+    const toastId = notify.loading('Dispatching ambulance...');
+    
     try {
       const { dispatchApi } = await import('./services/api');
       await dispatchApi.create(hospitalId, ambulanceId, 'Dispatched from proximity panel');
       
       // Clear selection and refresh data
       clearResult();
+      setProximityResultOverride(null);
       setSelectedHospital(null);
       setSelectedHospitalCoords(null);
       await refetchAmbulances();
       
-      notify.success('Ambulance dispatched successfully!');
+      // Trigger dispatch panel refresh
+      setDispatchRefreshTrigger(prev => prev + 1);
+      
+      notify.update(toastId, 'Ambulance dispatched successfully!', 'success');
     } catch (error) {
       console.error('Failed to dispatch:', error);
-      notify.error('Failed to dispatch ambulance: ' + (error.response?.data?.error || error.message));
+      const errorMessage = error.response?.data?.message || error.response?.data?.error || error.message;
+      notify.update(toastId, 'Failed to dispatch: ' + errorMessage, 'error');
+    } finally {
+      setIsDispatching(false);
     }
-  }, [notify, clearResult, refetchAmbulances]);
+  }, [notify, clearResult, refetchAmbulances, isDispatching]);
 
   // Handle ambulance status change from map
   const handleAmbulanceStatusChange = useCallback(async (ambulanceId, newStatus) => {
@@ -261,6 +307,7 @@ function App() {
           onDispatchCreated={handleDispatchCreated}
           onRefreshHospitals={refetchHospitals}
           onRefreshAmbulances={refetchAmbulances}
+          dispatchRefreshTrigger={dispatchRefreshTrigger}
           isOpen={isSidebarOpen}
           onClose={() => setIsSidebarOpen(false)}
         />
@@ -313,7 +360,7 @@ function App() {
           )}
 
           {/* Selection Prompt Panel */}
-          {selectedHospital && !proximityResult && !proximityLoading && !showTopN && (
+          {selectedHospital && !proximityResult && !proximityResultOverride && !proximityLoading && !showTopN && (
             <div className="selection-prompt">
               <h4>🏥 {selectedHospital.name}</h4>
               <div style={{ marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border-color)' }}>
@@ -351,7 +398,7 @@ function App() {
             </div>
           )}
 
-          {selectedAmbulance && !proximityResult && !proximityLoading && (
+          {selectedAmbulance && !selectedHospital && !proximityResult && !proximityResultOverride && !proximityLoading && (
             <div className="selection-prompt">
               <h4>🚑 {selectedAmbulance.unit_number}</h4>
               <div style={{ marginBottom: '1rem', paddingBottom: '1rem', borderBottom: '1px solid var(--border-color)' }}>
@@ -409,16 +456,37 @@ function App() {
             onAmbulanceStatusChange={handleAmbulanceStatusChange}
           />
 
-          {(proximityResult || proximityLoading) && !showTopN && (
+          {((proximityResult || proximityResultOverride) || proximityLoading) && !showTopN && (
             <ProximityPanel
-              result={proximityResult}
+              result={proximityResultOverride || proximityResult}
               loading={proximityLoading}
-              onClose={handleCloseProximity}
+              onClose={() => {
+                handleCloseProximity();
+                setProximityResultOverride(null);
+              }}
               onFindNearest={handleFindNearestAmbulance}
               onFindTopN={handleShowTopN}
               onFindRadius={handleFindInRadius}
               hospitalName={selectedHospital?.name}
               onDispatch={handleDispatchCreated}
+              isDispatching={isDispatching}
+              ambulances={ambulances}
+              onAmbulanceSelect={(ambulance) => {
+                // Close proximity panel and clear selections
+                clearResult();
+                setSelectedHospital(null);
+                setSelectedHospitalCoords(null);
+                
+                // Transform the ambulance data structure to match regular ambulance format
+                const normalizedAmbulance = normalizeAmbulance(ambulance);
+                
+                // Select the ambulance
+                setSelectedAmbulance(normalizedAmbulance);
+                setSelectedAmbulanceCoords({
+                  latitude: normalizedAmbulance.latitude,
+                  longitude: normalizedAmbulance.longitude
+                });
+              }}
             />
           )}
 
@@ -429,10 +497,20 @@ function App() {
               radiusMeters={radiusMeters}
               onClose={() => setShowTopN(false)}
               onAmbulanceSelect={(ambulance) => {
-                setSelectedAmbulance(ambulance);
+                // Close all modals and clear selections
+                setShowTopN(false);
+                clearResult();
+                setSelectedHospital(null);
+                setSelectedHospitalCoords(null);
+                
+                // Transform the Top N ambulance data structure to match regular ambulance structure
+                const normalizedAmbulance = normalizeAmbulance(ambulance);
+                
+                // Select the ambulance
+                setSelectedAmbulance(normalizedAmbulance);
                 setSelectedAmbulanceCoords({
-                  latitude: ambulance.latitude,
-                  longitude: ambulance.longitude
+                  latitude: normalizedAmbulance.latitude,
+                  longitude: normalizedAmbulance.longitude
                 });
               }}
               onDispatch={handleDispatchCreated}

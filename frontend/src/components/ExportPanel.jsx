@@ -18,7 +18,6 @@ function ExportPanel({ hospitals, ambulances }) {
         const flat = { ...item };
         // Ensure latitude and longitude are at top level
         if (flat.latitude !== undefined && flat.longitude !== undefined) {
-          // Already flat, keep as is
         }
         return flat;
       });

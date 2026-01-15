@@ -1,6 +1,6 @@
 const db = require('../db');
 
-// Simulation routes (Latitude, Longitude) for realistic NYC movement
+// Simulation routes (Latitude, Longitude)
 const SIMULATION_ROUTES = [
   // 5th Ave (Southbound)
   [[40.7981, -73.9534], [40.7314, -73.9967]],
@@ -185,7 +185,7 @@ const ambulanceService = {
     return result.rows[0] || null;
   },
 
-  // Simulate movement for all ambulances (follows roads)
+  // Simulate movement for all ambulances
   async simulateMovement() {
     const ambulances = await this.getAll();
     const timestamp = Date.now();

@@ -1,11 +1,42 @@
 const db = require('../db');
 const { cacheOperations } = require('../cache/redis');
 
+// Helper functions to reduce code duplication
+
+/**
+ * Format distance in multiple units
+ */
+const formatDistance = (distanceMeters) => ({
+  meters: Math.round(distanceMeters),
+  kilometers: (distanceMeters / 1000).toFixed(2),
+  miles: (distanceMeters / 1609.34).toFixed(2),
+});
+
+/**
+ * Build WHERE clause conditions for proximity queries
+ */
+const buildQueryConditions = (params, statusFilter, radiusMeters) => {
+  const conditions = [];
+
+  // Add radius filter if specified
+  if (radiusMeters) {
+    conditions.push(`ST_DWithin(a.location, h.location, $${params.length + 1})`);
+    params.push(radiusMeters);
+  }
+
+  // Optionally filter by ambulance status
+  if (statusFilter) {
+    conditions.push(`a.status = $${params.length + 1}`);
+    params.push(statusFilter);
+  }
+
+  return conditions;
+};
+
 const proximityService = {
   /**
    * Find the nearest ambulance to a hospital using PostGIS spatial query
    * Uses ST_Distance which calculates geodesic distance on the Earth's surface
-   * This is more accurate than Euclidean distance for geographic coordinates
    */
   async findNearestAmbulance(hospitalId, options = {}) {
     const { useCache = true, statusFilter = null, radiusMeters = null } = options;
@@ -41,19 +72,7 @@ const proximityService = {
     `;
 
     const params = [hospitalId];
-    const conditions = [];
-
-    // Add radius filter if specified
-    if (radiusMeters) {
-      conditions.push(`ST_DWithin(a.location, h.location, $${params.length + 1})`);
-      params.push(radiusMeters);
-    }
-
-    // Optionally filter by ambulance status
-    if (statusFilter) {
-      conditions.push(`a.status = $${params.length + 1}`);
-      params.push(statusFilter);
-    }
+    const conditions = buildQueryConditions(params, statusFilter, radiusMeters);
 
     if (conditions.length > 0) {
       query += ` WHERE ${conditions.join(' AND ')}`;
@@ -92,11 +111,7 @@ const proximityService = {
         },
         lastUpdated: data.last_updated,
       },
-      distance: {
-        meters: Math.round(data.distance_meters),
-        kilometers: (data.distance_meters / 1000).toFixed(2),
-        miles: (data.distance_meters / 1609.34).toFixed(2),
-      },
+      distance: formatDistance(data.distance_meters),
       fromCache: false,
       calculatedAt: new Date().toISOString(),
     };
@@ -134,19 +149,7 @@ const proximityService = {
     `;
 
     const params = [hospitalId];
-    const conditions = [];
-
-    // Add radius filter if specified
-    if (radiusMeters) {
-      conditions.push(`ST_DWithin(a.location, h.location, $${params.length + 1})`);
-      params.push(radiusMeters);
-    }
-
-    // Optionally filter by ambulance status
-    if (statusFilter) {
-      conditions.push(`a.status = $${params.length + 1}`);
-      params.push(statusFilter);
-    }
+    const conditions = buildQueryConditions(params, statusFilter, radiusMeters);
 
     if (conditions.length > 0) {
       query += ` WHERE ${conditions.join(' AND ')}`;
@@ -221,11 +224,7 @@ const proximityService = {
         longitude: parseFloat(row.longitude),
         latitude: parseFloat(row.latitude),
       },
-      distance: {
-        meters: Math.round(row.distance_meters),
-        kilometers: (row.distance_meters / 1000).toFixed(2),
-        miles: (row.distance_meters / 1609.34).toFixed(2),
-      },
+      distance: formatDistance(row.distance_meters),
       lastUpdated: row.last_updated,
     }));
   },

@@ -3,7 +3,7 @@ import { useNotification } from '../contexts/NotificationContext';
 import { dispatchApi } from '../services/api';
 import { DISPATCH_REFRESH_INTERVAL } from '../utils/constants';
 
-function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }) {
+function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated, refreshTrigger }) {
   const notify = useNotification();
   const [activeTab, setActiveTab] = useState('active');
   const [dispatching, setDispatching] = useState(false);
@@ -20,7 +20,7 @@ function DispatchPanel({ selectedHospital, nearestAmbulance, onDispatchCreated }
       fetchStats();
     }, DISPATCH_REFRESH_INTERVAL);
     return () => clearInterval(interval);
-  }, []);
+  }, [refreshTrigger]);
 
   useEffect(() => {
     if (activeTab === 'history') {

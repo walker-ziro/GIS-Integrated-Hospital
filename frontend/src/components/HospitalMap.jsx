@@ -39,7 +39,7 @@ const createHandPointerIcon = () => {
     className: 'hand-pointer-marker',
     html: '<div class="hand-pointer-inner">👇</div>',
     iconSize: [40, 40],
-    iconAnchor: [20, 20], // Center of the 40x40 box
+    iconAnchor: [20, 20],
     popupAnchor: [0, -40],
   });
 };
@@ -72,16 +72,14 @@ function MapController({ center, selectedHospital, selectedAmbulance, proximityR
           console.warn("Could not fit bounds for proximity result", e);
         }
       }
-    } else if (proximityResult && proximityResult.type === 'radius' && selectedHospital) {
-        // For radius, maybe just center on hospital with zoom appropriate for radius
-        // Or if we have ambulances, fit bounds to them
+    } else if (proximityResult && proximityResult.type === 'radius' && selectedHospital && selectedHospital.latitude != null && selectedHospital.longitude != null) {
         map.setView([selectedHospital.latitude, selectedHospital.longitude], 13);
         lastCenteredHospital.current = null;
-    } else if (selectedHospital && lastCenteredHospital.current !== selectedHospital.id) {
+    } else if (selectedHospital && selectedHospital.latitude != null && selectedHospital.longitude != null && lastCenteredHospital.current !== selectedHospital.id) {
       map.setView([selectedHospital.latitude, selectedHospital.longitude], 15);
       lastCenteredHospital.current = selectedHospital.id;
       lastCenteredAmbulance.current = null;
-    } else if (selectedAmbulance && lastCenteredAmbulance.current !== selectedAmbulance.id) {
+    } else if (selectedAmbulance && selectedAmbulance.latitude != null && selectedAmbulance.longitude != null && lastCenteredAmbulance.current !== selectedAmbulance.id) {
       map.setView([selectedAmbulance.latitude, selectedAmbulance.longitude], 15);
       lastCenteredAmbulance.current = selectedAmbulance.id;
       lastCenteredHospital.current = null;
@@ -115,8 +113,10 @@ function HospitalMap({
   // Calculate center based on hospitals
   const center = useMemo(() => {
     if (hospitals.length === 0) return defaultCenter;
-    const avgLat = hospitals.reduce((sum, h) => sum + parseFloat(h.latitude), 0) / hospitals.length;
-    const avgLng = hospitals.reduce((sum, h) => sum + parseFloat(h.longitude), 0) / hospitals.length;
+    const validHospitals = hospitals.filter(h => h.latitude != null && h.longitude != null && !isNaN(h.latitude) && !isNaN(h.longitude));
+    if (validHospitals.length === 0) return defaultCenter;
+    const avgLat = validHospitals.reduce((sum, h) => sum + parseFloat(h.latitude), 0) / validHospitals.length;
+    const avgLng = validHospitals.reduce((sum, h) => sum + parseFloat(h.longitude), 0) / validHospitals.length;
     return [avgLat, avgLng];
   }, [hospitals]);
 
@@ -157,7 +157,7 @@ function HospitalMap({
       />
 
       {/* Radius Circle */}
-      {(selectedHospital && ((showRadius) || (proximityResult && proximityResult.type === 'radius'))) && (
+      {(selectedHospital && selectedHospital.latitude != null && selectedHospital.longitude != null && ((showRadius) || (proximityResult && proximityResult.type === 'radius'))) && (
         <Circle
           center={[parseFloat(selectedHospital.latitude), parseFloat(selectedHospital.longitude)]}
           radius={proximityResult && proximityResult.type === 'radius' ? proximityResult.radiusMeters : radiusMeters}
@@ -171,7 +171,7 @@ function HospitalMap({
       )}
 
       {/* Hand Pointer for Selected Hospital */}
-      {selectedHospitalCoords && (
+      {selectedHospitalCoords && selectedHospitalCoords.latitude != null && selectedHospitalCoords.longitude != null && (
         <Marker
           key={`pointer-h-${selectedHospitalCoords.latitude}-${selectedHospitalCoords.longitude}`}
           position={[parseFloat(selectedHospitalCoords.latitude), parseFloat(selectedHospitalCoords.longitude)]}
@@ -181,7 +181,7 @@ function HospitalMap({
       )}
 
       {/* Hand Pointer for Selected Ambulance */}
-      {selectedAmbulanceCoords && (
+      {selectedAmbulanceCoords && selectedAmbulanceCoords.latitude != null && selectedAmbulanceCoords.longitude != null && (
         <Marker
           key={`pointer-a-${selectedAmbulanceCoords.latitude}-${selectedAmbulanceCoords.longitude}`}
           position={[parseFloat(selectedAmbulanceCoords.latitude), parseFloat(selectedAmbulanceCoords.longitude)]}
@@ -191,7 +191,7 @@ function HospitalMap({
       )}
 
       {/* Hospital Markers */}
-      {hospitals.map((hospital) => {
+      {hospitals.filter(h => h.latitude != null && h.longitude != null && !isNaN(h.latitude) && !isNaN(h.longitude)).map((hospital) => {
         return (
           <Marker
             key={`hospital-${hospital.id}`}
@@ -205,7 +205,7 @@ function HospitalMap({
       })}
 
       {/* Ambulance Markers */}
-      {ambulances.map((ambulance) => {
+      {ambulances.filter(a => a.latitude != null && a.longitude != null && !isNaN(a.latitude) && !isNaN(a.longitude)).map((ambulance) => {
         return (
           <Marker
             key={`ambulance-${ambulance.id}`}

@@ -1,4 +1,4 @@
-function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFindTopN, onFindRadius, hospitalName, onDispatch }) {
+function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFindTopN, onFindRadius, hospitalName, onDispatch, onAmbulanceSelect, isDispatching, ambulances }) {
   if (loading) {
     return (
       <div className="proximity-panel">
@@ -40,7 +40,12 @@ function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFind
           
           <div className="sidebar-content" style={{maxHeight: '300px', overflowY: 'auto'}}>
             {result.ambulances && result.ambulances.map(amb => (
-              <div key={amb.unitNumber} className="list-item" style={{cursor: 'default'}}>
+              <div 
+                key={amb.unitNumber} 
+                className="list-item" 
+                style={{cursor: 'pointer'}}
+                onClick={() => onAmbulanceSelect && onAmbulanceSelect(amb)}
+              >
                  <div className="list-item-info">
                     <h4>{amb.unitNumber}</h4>
                     <p>{amb.distance.kilometers} km away</p>
@@ -62,6 +67,10 @@ function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFind
       );
   }
 
+  // Get current ambulance status from ambulances list (for real-time updates)
+  const currentAmbulance = ambulances?.find(a => a.id === result.nearestAmbulance.id);
+  const currentStatus = currentAmbulance?.status || result.nearestAmbulance.status;
+
   // Render Nearest Result (Default)
   return (
     <div className="proximity-panel">
@@ -69,7 +78,7 @@ function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFind
         ×
       </button>
       
-      <h3>🎯 Nearest Ambulance Found</h3>
+      <h3>{result.type === 'ambulance-to-hospital' ? '📏 Distance Calculated' : '🎯 Nearest Ambulance Found'}</h3>
       
       <div className="proximity-details">
         <div className="proximity-item">
@@ -84,8 +93,8 @@ function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFind
         
         <div className="proximity-item">
           <label>📍 Ambulance Status</label>
-          <span className={`status-badge status-${result.nearestAmbulance.status}`}>
-            {result.nearestAmbulance.status}
+          <span className={`status-badge status-${currentStatus}`}>
+            {currentStatus}
           </span>
         </div>
         
@@ -124,15 +133,15 @@ function ProximityPanel({ result, loading, error, onClose, onFindNearest, onFind
         <button
           className="popup-btn"
           onClick={() => onDispatch && onDispatch(result.hospital.id, result.nearestAmbulance.id)}
-          disabled={!onDispatch || result.nearestAmbulance.status !== 'available'}
+          disabled={!onDispatch || currentStatus !== 'available' || isDispatching}
           style={{ 
             width: '100%', 
             marginBottom: '0.5rem',
-            background: result.nearestAmbulance.status === 'available' ? 'var(--secondary-color)' : '#95a5a6',
-            cursor: result.nearestAmbulance.status === 'available' ? 'pointer' : 'not-allowed'
+            background: (currentStatus === 'available' && !isDispatching) ? 'var(--secondary-color)' : '#95a5a6',
+            cursor: (currentStatus === 'available' && !isDispatching) ? 'pointer' : 'not-allowed'
           }}
         >
-          🚑 {result.nearestAmbulance.status === 'available' ? 'Dispatch This Ambulance' : 'Ambulance Not Available'}
+          🚑 {isDispatching ? 'Dispatching...' : (currentStatus === 'available' ? 'Dispatch This Ambulance' : 'Ambulance Not Available')}
         </button>
         
         <button

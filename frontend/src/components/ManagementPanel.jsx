@@ -30,7 +30,7 @@ function ManagementPanel({ hospitals, ambulances, onRefresh }) {
   };
 
   const validateForm = () => {
-    // Validate coordinates first (common to both)
+    // Validate coordinates first
     const coordValidation = validateCoordinates(formData.latitude, formData.longitude);
     if (!coordValidation.isValid) {
       setError(coordValidation.error);

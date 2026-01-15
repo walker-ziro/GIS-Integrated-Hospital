@@ -66,7 +66,7 @@ router.post('/', async (req, res) => {
       latitude,
     });
 
-    // Invalidate proximity cache since we have a new ambulance
+    // Invalidate proximity cache if we have a new ambulance
     await proximityService.invalidateCache();
 
     // Emit WebSocket event if available

@@ -5,7 +5,6 @@
 }
 
 :root {
-  /* DycoVue-inspired professional color scheme */
   --primary-color: #1B6BA8;
   --primary-hover: #155A8F;
   --primary-light: #E3F2FD;
@@ -119,7 +118,7 @@ body {
   background: var(--card-bg);
   box-shadow: var(--shadow);
   overflow-y: auto;
-  overflow-x: hidden; /* Prevent sidebar horizontal scroll */
+  overflow-x: hidden;
   z-index: 500;
   transition: background-color 0.3s;
 }
@@ -435,7 +434,7 @@ body {
   justify-content: center;
   animation: bounce 1s ease-in-out infinite;
   filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
-  margin-top: -20px; /* Pull up to put finger tip on the point */
+  margin-top: -20px;
 }
 
 @keyframes bounce {
@@ -494,7 +493,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  padding-right: 1.5rem; /* Extra space to right */
+  padding-right: 1.5rem;
 }
 
 /* Responsive Design */
@@ -1109,14 +1108,14 @@ body {
   padding: 1rem;
   background: var(--card-bg);
   border-bottom: 2px solid var(--border-color);
-  overflow-x: auto; /* Allow tabs to scroll horizontally */
+  overflow-x: auto;
   white-space: nowrap;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin; /* Firefox */
+  scrollbar-width: thin;
 }
 
 .tab {
-  flex: 0 0 auto; /* Prevent tabs from shrinking */
+  flex: 0 0 auto;
   padding: 0.65rem 1.2rem;
   border: none;
   background: transparent;

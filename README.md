@@ -27,8 +27,6 @@ A production-ready full-stack web application for real-time hospital and ambulan
 
 > **See [FEATURES.md](./FEATURES.md) for detailed documentation of all advanced features.**
 
-![Dashboard Preview](docs/dashboard-preview.png)
-
 
 
 ### Key Components
@@ -135,11 +133,11 @@ A production-ready full-stack web application for real-time hospital and ambulan
 
 ### Basic Operations
 
-1. **View Map**: Interactive Leaflet map shows all hospitals (🏥) and ambulances (🚑)
+1. **View Map**: Interactive Leaflet map shows all hospitals and ambulances
 2. **Select Hospital**: Click any hospital marker to select it
 3. **Find Nearest**: Click "Find Nearest Ambulance" button to calculate closest available unit
-4. **Dispatch Ambulance**: In the proximity result panel, click "🚑 Dispatch This Ambulance" to create a dispatch
-5. **Track Dispatches**: Go to the "🚑 Dispatch" tab in the sidebar to monitor all active dispatches and mark them as completed
+4. **Dispatch Ambulance**: In the proximity result panel, click " Dispatch This Ambulance" to create a dispatch
+5. **Track Dispatches**: Go to the "Dispatch" tab in the sidebar to monitor all active dispatches and mark them as completed
 
 ### Advanced Features
 
@@ -156,7 +154,7 @@ A production-ready full-stack web application for real-time hospital and ambulan
 4. View 24-hour statistics
 
 #### Analytics
-1. Click "📊 Analytics" button in header
+1. Click "Analytics" button in header
 2. Select time range (1h/6h/24h/week)
 3. View dispatch statistics and API performance
 
@@ -198,15 +196,14 @@ GIS-Integrated-Hospital/
 │       │   ├── hospitalService.js
 │       │   ├── ambulanceService.js
 │       │   ├── proximityService.js
-│       │   ├── dispatchService.js      # NEW
-│       │   └── metricsService.js       # NEW
+│       │   ├── dispatchService.js
+│       │   └── metricsService.js
 │       └── routes/
 │           ├── hospitals.js
 │           ├── ambulances.js
 │           ├── proximity.js
-│           ├── dispatches.js            # NEW
-│           └── metrics.js               # NEW
-│
+│           ├── dispatches.js 
+│           └── metrics.js 
 └── frontend/
     ├── package.json
     ├── vite.config.js
@@ -275,7 +272,7 @@ GIS-Integrated-Hospital/
 | GET | `/api/proximity/cache/stats` | Get cache statistics |
 | POST | `/api/proximity/cache/invalidate` | Clear cache |
 
-### Dispatches (NEW)
+### Dispatches
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -286,7 +283,7 @@ GIS-Integrated-Hospital/
 | PUT | `/api/dispatches/:id/complete` | Mark dispatch as arrived |
 | PUT | `/api/dispatches/:id/cancel` | Cancel dispatch |
 
-### Metrics (NEW)
+### Metrics
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -332,7 +329,7 @@ CREATE TABLE ambulances (
 );
 ```
 
-### Dispatches Table (NEW)
+### Dispatches Table
 ```sql
 CREATE TABLE dispatches (
     id SERIAL PRIMARY KEY,
@@ -345,7 +342,7 @@ CREATE TABLE dispatches (
 );
 ```
 
-### Performance Metrics Table (NEW)
+### Performance Metrics Table
 ```sql
 CREATE TABLE performance_metrics (
     id SERIAL PRIMARY KEY,
@@ -373,7 +370,7 @@ WHERE h.id = $1
 ORDER BY ST_Distance(a.location, h.location) ASC
 LIMIT 1;
 
--- Find top N nearest ambulances (NEW)
+-- Find top N nearest ambulances
 SELECT 
     a.id,
     a.unit_number,
@@ -384,7 +381,7 @@ WHERE h.id = $1
 ORDER BY ST_Distance(a.location, h.location) ASC
 LIMIT $2;
 
--- Find ambulances within radius (NEW)
+-- Find ambulances within radius
 SELECT 
     a.id,
     a.unit_number,
@@ -412,7 +409,7 @@ The application implements a Redis caching layer for proximity queries:
 ### Cache Flow
 ```
 Client Request → Check Redis Cache
-                      │
+                     │
            ┌─────────┴─────────┐
            │                   │
        Cache HIT           Cache MISS
@@ -428,8 +425,8 @@ Client Request → Check Redis Cache
 
 ### Core Requirements
 - ✅ PostgreSQL with PostGIS extension
-- ✅ 10 mock hospitals in NYC area
-- ✅ 5 ambulances with different statuses
+- ✅ 13 mock hospitals in NYC area
+- ✅ 8 ambulances with different statuses
 - ✅ React-based map with Leaflet
 - ✅ Hospital and ambulance markers
 - ✅ Click-to-find nearest ambulance
@@ -471,7 +468,7 @@ CACHE_TTL=300
 
 ---
 
-# 📝 Development Insights: Key Technical Challenges
+# Development Insights: Key Technical Challenges
 
 ## Challenge: Handling Polymorphic Data Structures in React Components
 
@@ -529,7 +526,7 @@ Added a `type` field to distinguish between result types:
 ```javascript
 // In useData.js hook
 setProximityResult({
-    type: 'radius',  // Discriminator field
+    type: 'radius', 
     ambulances: ambulances,
     hospitalId: hospitalId,
     radiusMeters: radiusMeters,
@@ -628,7 +625,7 @@ After implementing these fixes:
 
 ---
 
-## 🧪 Testing the Application
+## Testing the Application
 
 ### Basic Functionality
 1. **View Map**: Open http://localhost:5173 - see all hospitals (red) and ambulances (blue)
@@ -789,48 +786,4 @@ taskkill /PID <PID> /F
 - [Redis Best Practices](https://redis.io/docs/manual/patterns/)
 - [React Performance Optimization](https://react.dev/learn/render-and-commit)
 
-## 📄 License
-
-MIT License - See LICENSE file for details
-
-## 👤 Author
-
-Full-Stack Developer Technical Assessment Submission
-
 ---
-
-## 📊 Technical Assessment Requirements Checklist
-
-✅ **Spatial Database**: PostgreSQL with PostGIS extension  
-✅ **React Map**: Interactive Leaflet visualization  
-✅ **Proximity Logic**: ST_Distance for geodesic calculations  
-✅ **Redis Caching**: 5-minute TTL with automatic invalidation  
-✅ **Real-time Updates**: WebSocket with Socket.IO  
-✅ **REST API**: Express.js with comprehensive endpoints  
-✅ **Error Handling**: Try-catch blocks with meaningful messages  
-✅ **Code Quality**: Modular structure with separate services  
-✅ **Documentation**: Detailed README with setup instructions  
-✅ **Docker**: Containerized PostgreSQL and Redis  
-
-### Bonus Features Implemented
-✅ Top N nearest ambulances search with status filtering  
-✅ Dispatch tracking system with notes and real-time updates  
-✅ Distance radius visualization with adjustable circles  
-✅ CSV export with proper geographic data formatting  
-✅ Advanced filtering (search, status, capacity, services)  
-✅ Performance metrics tracking with cache statistics  
-✅ Analytics dashboard with persistent time range preferences  
-✅ Database migrations system  
-✅ Tab-based navigation UI with mobile-friendly sidebar  
-✅ Map-based ambulance status updates via popups  
-✅ Custom confirmation modals (no browser alerts)  
-✅ Toast notifications with loading states  
-✅ Error boundaries for crash prevention  
-✅ Form validation for all CRUD operations  
-✅ WebSocket reconnection with progressive backoff  
-✅ Coordinate validation utilities  
-✅ Application-wide constants management  
-
-**Total Features**: 20+ features beyond base requirements
-
-

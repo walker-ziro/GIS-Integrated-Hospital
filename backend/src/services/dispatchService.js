@@ -3,6 +3,19 @@ const db = require('../db');
 const dispatchService = {
   // Create a new dispatch
   async create(hospitalId, ambulanceId, notes = null) {
+    // Check if ambulance is available
+    const ambulanceCheck = await db.query(`
+      SELECT status FROM ambulances WHERE id = $1
+    `, [ambulanceId]);
+
+    if (!ambulanceCheck.rows[0]) {
+      throw new Error('Ambulance not found');
+    }
+
+    if (ambulanceCheck.rows[0].status !== 'available') {
+      throw new Error(`Ambulance is currently ${ambulanceCheck.rows[0].status} and cannot be dispatched`);
+    }
+
     const result = await db.query(`
       INSERT INTO dispatches (hospital_id, ambulance_id, status, notes)
       VALUES ($1, $2, 'dispatched', $3)
