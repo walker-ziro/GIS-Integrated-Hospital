@@ -5,12 +5,41 @@
     <link rel="icon" type="image/svg+xml" href="/hospital.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>GIS Hospital Dashboard</title>
+    
+    <!-- DNS prefetch and preconnect for faster external resource loading -->
+    <link rel="dns-prefetch" href="https://unpkg.com" />
+    <link rel="preconnect" href="https://unpkg.com" crossorigin />
+    
+    <!-- Preload critical Leaflet CSS -->
     <link
-      rel="stylesheet"
+      rel="preload"
+      as="style"
       href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-      crossorigin=""
+      onload="this.onload=null;this.rel='stylesheet'"
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin=""
+      />
+    </noscript>
+    
+    <!-- Prevent layout shifts by reserving space for critical UI elements -->
+    <style>
+      /* Critical CSS to prevent FOUT and layout shifts */
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: system-ui, -apple-system, sans-serif; overflow-x: hidden; }
+      #root { min-height: 100vh; display: flex; flex-direction: column; contain: layout size; }
+      .header { min-height: 72px; background: #1B6BA8; flex-shrink: 0; }
+      .main-content { display: flex; flex: 1; overflow: hidden; contain: layout size; }
+      .sidebar { width: 350px; min-width: 350px; flex-shrink: 0; contain: layout style; }
+      .map-container { flex: 1; min-height: 400px; contain: layout size paint; }
+      .leaflet-container { height: 100% !important; width: 100% !important; }
+      /* Prevent any element from causing shifts */
+      img, svg { display: block; max-width: 100%; height: auto; }
+    </style>
   </head>
   <body>
     <div id="root"></div>

@@ -1,17 +1,19 @@
-import { useState, useCallback, useReducer, useMemo, lazy, Suspense } from 'react';
+import { useState, useCallback, useReducer, useMemo, lazy, Suspense, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { useNotification } from './contexts/NotificationContext';
 import { DEFAULT_RADIUS_METERS } from './utils/constants';
 import { normalizeAmbulance, calculateDistance } from './utils/dataTransforms';
 import { selectionReducer } from './reducers/selectionReducer';
-import Header from './components/Header';
-import Sidebar from './components/Sidebar';
-import HospitalMap from './components/HospitalMap';
-import ProximityPanel from './components/ProximityPanel';
+import performanceMonitor from './utils/performanceMonitor';
 
-// Lazy load large components for better code splitting
+// Lazy load components for better code splitting and faster initial load
+const Header = lazy(() => import('./components/Header'));
+const Sidebar = lazy(() => import('./components/Sidebar'));
+const HospitalMap = lazy(() => import('./components/HospitalMap'));
+const ProximityPanel = lazy(() => import('./components/ProximityPanel'));
 const TopNPanel = lazy(() => import('./components/TopNPanel'));
 const AnalyticsModal = lazy(() => import('./components/AnalyticsModal'));
+const PerformanceDashboard = lazy(() => import('./components/PerformanceDashboard'));
 import {
   useHospitals,
   useAmbulances,
@@ -36,6 +38,7 @@ function App() {
   const [simulatingMovement, setSimulatingMovement] = useState(false);
   const [showTopN, setShowTopN] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
+  const [showPerformance, setShowPerformance] = useState(false);
   const [showRadius, setShowRadius] = useState(false);
   const [radiusMeters, setRadiusMeters] = useState(DEFAULT_RADIUS_METERS);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -305,31 +308,36 @@ function App() {
         <meta property="og:type" content="website" />
       </Helmet>
 
-      <Header
-        isConnected={isConnected}
-        onSimulateMovement={handleSimulateMovement}
-        simulatingMovement={simulatingMovement}
-        onRefreshData={handleRefreshData}
-        onOpenAnalytics={() => setShowAnalytics(true)}
-        onToggleSidebar={() => setIsSidebarOpen(true)}
-      />
+      <Suspense fallback={<div style={{ height: '60px', background: 'var(--header-bg)' }} />}>
+        <Header
+          isConnected={isConnected}
+          onSimulateMovement={handleSimulateMovement}
+          simulatingMovement={simulatingMovement}
+          onRefreshData={handleRefreshData}
+          onOpenAnalytics={() => setShowAnalytics(true)}
+          onOpenPerformance={() => setShowPerformance(true)}
+          onToggleSidebar={() => setIsSidebarOpen(true)}
+        />
+      </Suspense>
       
       <main className="main-content">
-        <Sidebar
-          hospitals={hospitals}
-          ambulances={ambulances}
-          selectedHospital={selectedHospital}
-          selectedAmbulance={selectedAmbulance}
-          onHospitalSelect={handleHospitalClick}
-          onAmbulanceSelect={handleAmbulanceClick}
-          nearestAmbulance={nearestAmbulance}
-          onDispatchCreated={handleDispatchCreated}
-          onRefreshHospitals={refetchHospitals}
-          onRefreshAmbulances={refetchAmbulances}
-          dispatchRefreshTrigger={dispatchRefreshTrigger}
-          isOpen={isSidebarOpen}
-          onClose={() => setIsSidebarOpen(false)}
-        />
+        <Suspense fallback={<div style={{ width: '320px', background: 'var(--sidebar-bg)' }} />}>
+          <Sidebar
+            hospitals={hospitals}
+            ambulances={ambulances}
+            selectedHospital={selectedHospital}
+            selectedAmbulance={selectedAmbulance}
+            onHospitalSelect={handleHospitalClick}
+            onAmbulanceSelect={handleAmbulanceClick}
+            nearestAmbulance={nearestAmbulance}
+            onDispatchCreated={handleDispatchCreated}
+            onRefreshHospitals={refetchHospitals}
+            onRefreshAmbulances={refetchAmbulances}
+            dispatchRefreshTrigger={dispatchRefreshTrigger}
+            isOpen={isSidebarOpen}
+            onClose={() => setIsSidebarOpen(false)}
+          />
+        </Suspense>
 
         {/* Mobile Sidebar Overlay */}
         {isSidebarOpen && (
@@ -461,45 +469,49 @@ function App() {
             </div>
           )}
 
-          <HospitalMap
-            hospitals={hospitals}
-            ambulances={ambulances}
-            selectedHospital={selectedHospital}
-            selectedAmbulance={selectedAmbulance}
-            selectedHospitalCoords={selectedHospitalCoords}
-            selectedAmbulanceCoords={selectedAmbulanceCoords}
-            onHospitalClick={handleHospitalClick}
-            onAmbulanceClick={handleAmbulanceClick}
-            proximityResult={proximityResult}
-            showRadius={showRadius}
-            radiusMeters={radiusMeters}
-            onAmbulanceStatusChange={handleAmbulanceStatusChange}
-          />
+          <Suspense fallback={<div style={{ width: '100%', height: '100%', background: '#e0e0e0' }} />}>
+            <HospitalMap
+              hospitals={hospitals}
+              ambulances={ambulances}
+              selectedHospital={selectedHospital}
+              selectedAmbulance={selectedAmbulance}
+              selectedHospitalCoords={selectedHospitalCoords}
+              selectedAmbulanceCoords={selectedAmbulanceCoords}
+              onHospitalClick={handleHospitalClick}
+              onAmbulanceClick={handleAmbulanceClick}
+              proximityResult={proximityResult}
+              showRadius={showRadius}
+              radiusMeters={radiusMeters}
+              onAmbulanceStatusChange={handleAmbulanceStatusChange}
+            />
+          </Suspense>
 
           {((proximityResult || proximityResultOverride) || proximityLoading) && !showTopN && (
-            <ProximityPanel
-              result={proximityResultOverride || proximityResult}
-              loading={proximityLoading}
-              onClose={() => {
-                handleCloseProximity();
-                setProximityResultOverride(null);
-              }}
-              onFindNearest={handleFindNearestAmbulance}
-              onFindTopN={handleShowTopN}
-              onFindRadius={handleFindInRadius}
-              hospitalName={selectedHospital?.name}
-              onDispatch={handleDispatchCreated}
-              isDispatching={isDispatching}
-              ambulances={ambulances}
-              onAmbulanceSelect={(ambulance) => {
-                // Close proximity result and normalize ambulance data
-                clearResult();
-                const normalizedAmbulance = normalizeAmbulance(ambulance);
-                
-                // Select the ambulance using reducer
-                dispatchSelection({ type: 'SELECT_AMBULANCE', payload: normalizedAmbulance });
-              }}
-            />
+            <Suspense fallback={null}>
+              <ProximityPanel
+                result={proximityResultOverride || proximityResult}
+                loading={proximityLoading}
+                onClose={() => {
+                  handleCloseProximity();
+                  setProximityResultOverride(null);
+                }}
+                onFindNearest={handleFindNearestAmbulance}
+                onFindTopN={handleShowTopN}
+                onFindRadius={handleFindInRadius}
+                hospitalName={selectedHospital?.name}
+                onDispatch={handleDispatchCreated}
+                isDispatching={isDispatching}
+                ambulances={ambulances}
+                onAmbulanceSelect={(ambulance) => {
+                  // Close proximity result and normalize ambulance data
+                  clearResult();
+                  const normalizedAmbulance = normalizeAmbulance(ambulance);
+                  
+                  // Select the ambulance using reducer
+                  dispatchSelection({ type: 'SELECT_AMBULANCE', payload: normalizedAmbulance });
+                }}
+              />
+            </Suspense>
           )}
 
           {showTopN && selectedHospital && (
@@ -528,6 +540,12 @@ function App() {
       {showAnalytics && (
         <Suspense fallback={null}>
           <AnalyticsModal onClose={() => setShowAnalytics(false)} />
+        </Suspense>
+      )}
+
+      {showPerformance && (
+        <Suspense fallback={null}>
+          <PerformanceDashboard onClose={() => setShowPerformance(false)} />
         </Suspense>
       )}
     </>

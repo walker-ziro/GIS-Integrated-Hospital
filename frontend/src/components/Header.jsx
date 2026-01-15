@@ -4,6 +4,7 @@ function Header({
   simulatingMovement,
   onRefreshData,
   onOpenAnalytics,
+  onOpenPerformance,
   onToggleSidebar, // Add prop
 }) {
   return (
@@ -39,6 +40,10 @@ function Header({
 
         <button className="header-btn" onClick={onOpenAnalytics}>
           📊 Analytics
+        </button>
+
+        <button className="header-btn" onClick={onOpenPerformance} title="View Performance Metrics">
+          ⚡ Performance
         </button>
         
         <div className="connection-status">

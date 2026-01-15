@@ -4,6 +4,33 @@
   box-sizing: border-box;
 }
 
+/* Prevent layout shifts by setting proper image sizing */
+img, svg, video, iframe {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* Ensure icons and inline images don't cause shifts */
+.leaflet-marker-icon {
+  will-change: transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+}
+
+/* Prevent status badges from causing layout shifts */
+.status-badge {
+  display: inline-block;
+  min-width: 60px;
+  text-align: center;
+}
+
+/* Reserve space for dynamic content */
+.list-item, .hospital-item, .ambulance-item {
+  contain: layout style;
+  min-height: 60px;
+}
+
 :root {
   --primary-color: #1B6BA8;
   --primary-hover: #155A8F;
@@ -27,12 +54,22 @@ body {
   font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   background-color: var(--light-color);
   color: var(--text-color);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Prevent text reflow during font loading */
+  text-rendering: optimizeLegibility;
+  /* Force stable font rendering */
+  font-synthesis: none;
+  text-size-adjust: 100%;
 }
 
 #root {
   height: 100vh;
   display: flex;
   flex-direction: column;
+  /* Prevent layout shifts during initial load */
+  min-height: 100vh;
+  contain: layout style;
 }
 
 /* Header Styles */
@@ -45,6 +82,9 @@ body {
   align-items: center;
   box-shadow: var(--shadow);
   z-index: 1000;
+  /* Reserve explicit height to prevent layout shift */
+  min-height: 72px;
+  contain: layout style;
 }
 
 .header h1 {
@@ -110,6 +150,9 @@ body {
   display: flex;
   flex: 1;
   overflow: hidden;
+  /* Prevent layout shifts in main content area */
+  contain: layout size;
+  position: relative;
 }
 
 /* Sidebar */
@@ -121,11 +164,17 @@ body {
   overflow-x: hidden;
   z-index: 500;
   transition: background-color 0.3s;
+  /* Prevent layout shift */
+  min-width: 350px;
+  flex-shrink: 0;
+  contain: layout style;
 }
 
 .sidebar-section {
   border-bottom: 1px solid var(--border-color);
   transition: border-color 0.3s;
+  /* Prevent section expansion from causing shifts */
+  contain: layout;
 }
 
 .sidebar-header {
@@ -142,6 +191,10 @@ body {
   padding: 0.5rem;
   max-height: 300px;
   overflow-y: auto;
+  /* Optimize rendering performance for scrollable content */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 300px;
+  will-change: scroll-position;
 }
 
 /* List Items */
@@ -154,6 +207,11 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  /* Optimize list item rendering */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 50px;
+  contain: layout style paint;
+  transform: translateZ(0);
 }
 
 .list-item:hover {
@@ -208,11 +266,21 @@ body {
 .map-container {
   flex: 1;
   position: relative;
+  /* Reserve minimum height to prevent layout shift */
+  min-height: 400px;
+  contain: layout size style paint;
+  /* Aspect ratio for consistent sizing */
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
 }
 
 .leaflet-container {
-  height: 100%;
-  width: 100%;
+  height: 100% !important;
+  width: 100% !important;
+  /* Prevent layout shift during map tile loading */
+  contain: layout size paint;
+  transform: translateZ(0);
+  will-change: transform;
 }
 
 /* Proximity Panel */
@@ -224,6 +292,10 @@ body {
   background: var(--card-bg);
   padding: 1.5rem;
   border-radius: 12px;
+  /* Prevent layout shift */
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  transform: translateX(-50%) translateZ(0);
   box-shadow: var(--shadow-lg);
   border: 1px solid var(--border-color);
   z-index: 1000;
